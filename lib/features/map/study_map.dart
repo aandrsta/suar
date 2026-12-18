@@ -28,7 +28,7 @@ class StudyMap extends StatelessWidget {
         final current = outline.where((q) => !game.done(q)).firstOrNull;
         return PageBody('Peta belajar', [
           Text(
-            'FONDASI DEVOPS   /   $count DARI ${outline.length}',
+            '${game.isWeb ? 'WEB DEV • PHP LARAVEL' : 'FONDASI DEVOPS'}   /   $count DARI ${outline.length}',
             style: tagStyle,
           ),
           tiny,
@@ -38,11 +38,19 @@ class StudyMap extends StatelessWidget {
             backgroundColor: line,
           ),
           gap,
-          const Text(
-            'Buka quest untuk belajar dari kasus di Pelabuhan Nara. Coba lab di Linux, cek hasilnya, lalu jawab kuis.',
+          Text(
+            game.isWeb
+                ? 'Bangun situs Kabar Nara dari PHP dasar sampai pencarian dan pagination. Ikuti lab berurutan dalam satu proyek Laravel 13. Video WPU memakai Laravel 11.'
+                : 'Buka quest untuk belajar dari kasus di Pelabuhan Nara. Coba lab di Linux, cek hasilnya, lalu jawab kuis.',
           ),
           tiny,
-          const SelectableText('~/projects/devops-notes-api', style: codeStyle),
+          if (game.isWeb)
+            const Panel([WebReading()])
+          else
+            const SelectableText(
+              '~/projects/devops-notes-api',
+              style: codeStyle,
+            ),
           gap,
           for (final q in outline) ...[
             _StudyStep(
@@ -60,7 +68,7 @@ class StudyMap extends StatelessWidget {
             tiny,
           ],
           gap,
-          const Panel([MoreReading()]),
+          if (!game.isWeb) const Panel([MoreReading()]),
           gap,
           const Text(
             'Seluruh materi dan kuis ada di aplikasi. Referensi tambahan bersifat opsional dan memerlukan internet.',

@@ -2,24 +2,40 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/models/quest.dart';
 import '../progress/progress_repository.dart';
+import 'learning_path.dart';
 
 class Campaign extends ChangeNotifier {
-  final List<Chapter> chapters;
+  final Map<LearningPath, List<Chapter>> paths;
   final ProgressRepository store;
-  Campaign(this.chapters, this.store);
+  Campaign(this.paths, this.store);
+
+  LearningPath get path =>
+      store.records['profile']?['path'] == LearningPath.web.name
+      ? LearningPath.web
+      : LearningPath.devops;
+  List<Chapter> get chapters => paths[path]!;
+  bool get isWeb => path == LearningPath.web;
+  String _key(String id) => id == 'profile' ? id : path.storageKey(id);
+  Future<List<Map<String, Object?>>> history(Quest q) =>
+      store.history(_key(q.id));
+
   bool busy = false;
   bool failed = false;
-  Json record(String id) => store.records[id] ?? {};
-  int get xp => store.rewards.values.fold(0, (a, b) => a + b);
+  Json record(String id) => store.records[_key(id)] ?? {};
+  int get xp => chapters
+      .expand((c) => c.quests)
+      .fold(0, (sum, q) => sum + (store.rewards[_key(q.id)] ?? 0));
   int get level => 1 + xp ~/ 120;
   int get lights => chapters.where((c) => done(c.boss)).length;
-  bool done(Quest q) => store.rewards.containsKey(q.id);
+  bool done(Quest q) => store.rewards.containsKey(_key(q.id));
   String prerequisite(Quest q) => chapters
       .expand((c) => c.quests)
       .firstWhere((item) => item.id == q.requires)
       .alias;
   bool open(Quest q) =>
-      done(q) || q.requires == null || store.rewards.containsKey(q.requires);
+      done(q) ||
+      q.requires == null ||
+      store.rewards.containsKey(_key(q.requires!));
   int stage(Quest q) =>
       done(q) ? q.questions.length : record(q.id)['stage'] ?? 0;
   int attempts(Quest q) => record(q.id)['attempts'] ?? 0;
@@ -42,7 +58,7 @@ class Campaign extends ChangeNotifier {
     notifyListeners();
     try {
       await store.write(
-        id,
+        _key(id),
         {...record(id), ...values},
         xp: xp,
         passed: correct,
@@ -67,7 +83,9 @@ class Campaign extends ChangeNotifier {
   }
 
   Future<bool> answer(Quest q, String option) async {
-    if (!open(q) || passed(q)) return false;
+    if (!chapters.any((c) => c.quests.contains(q)) || !open(q) || passed(q)) {
+      return false;
+    }
     final s = stage(q);
     final question = q.questions[s];
     if (option.trim().isEmpty ||

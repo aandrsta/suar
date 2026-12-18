@@ -1,6 +1,13 @@
 # Pemeriksaan Android • 18 Desember 2026
 
-## Pembaruan kuis v2
+## Dua jalur belajar
+
+1. Buka profil lama. Pastikan DevOps tetap menampilkan XP, riwayat jawaban dan jurnal yang tersimpan.
+2. Dari bab kedelapan DevOps, pilih Web Dev di peta. Periksa bab Redaksi Nara, empat suar, dan 17 topik di Peta belajar. Buka referensi video dan dokumentasi dari bacaan opsional.
+3. Jawab satu soal WEB-1, tulis catatan dan buka ulang aplikasi. Pastikan Web Dev tetap aktif. Kembali ke DevOps dan cocokkan catatan awal.
+4. Selesaikan 17 quest Web Dev (50 soal, 500 XP). Periksa demo Kabar Nara dan pertanyaan wawancara. Coba berganti jalur lewat profil dan cek portofolio tiap jalur.
+
+## Pembaruan kuis v2 • DevOps
 
 Format kuis menggantikan isian bukti. Periksa 43 quest, 124 soal, 980 XP wajib dan 1.130 XP maksimum. Untuk pratinjau lokal jalankan `flutter test test/preview.dart`. Gambar peta dan MQ-3 tersimpan di build. Ketiga font dimuat dari aset aplikasi. Uji pembaruan di perangkat juga perlu memeriksa catatan lama, perpindahan materi ke kuis, keyboard, tombol salin per blok, dan pembukaan tautan browser.
 

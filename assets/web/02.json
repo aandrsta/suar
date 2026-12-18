@@ -1,0 +1,300 @@
+{
+  "version": 2,
+  "place": "Balai Cetak",
+  "topic": "Komponen, model & migrasi",
+  "story": "Semua pulau ingin memuat kabar. Kalau kepala halamannya berubah, apa kita harus menyunting setiap berkas?",
+  "ending": "Cetakan dan tabel sudah siap. Di dermaga, Nila membawa daftar penulis untuk berita besok.",
+  "source": "Web Programming UNPAS • Tutorial Laravel 11",
+  "tools": "PHP 8.3–8.5, Composer 2, PDO SQLite, editor dan browser.",
+  "setup": "Lanjutkan di folder kabar-nara. Jalankan php artisan serve di terminal terpisah untuk membuka situs lokal.",
+  "quests": [
+    {
+      "id": "M2.1",
+      "alias": "WEB-5",
+      "title": "Bingkai bersama",
+      "topic": "Komponen Blade dan slot",
+      "practice": "Pindahkan header ke komponen bersama. Coba hilangkan slot dan amati bagian yang lenyap.",
+      "requires": "B1",
+      "minutes": 20,
+      "goal": "Buat komponen layout untuk kepala halaman dan isi yang berubah.",
+      "lesson": "Nama redaksi harus selalu sama, sedangkan judul berita berganti setiap hari. Komponen Blade memisahkan bagian yang dipakai bersama dari isi halaman yang dikirim pemanggil.",
+      "guide": [
+        [
+          "Siapkan komponen",
+          "Komponen anonim cukup berupa template di resources/views/components. Nama layout.blade.php dapat dipanggil dengan tag x-layout."
+        ],
+        [
+          "Isi ruang kosong",
+          "Semua isi di antara tag pembuka dan penutup x-layout masuk ke $slot. Blade mengenali slot sebagai potongan HTML yang sudah dirender. Nilai dari penulis tetap dicetak dengan {{ }} di template pemanggil."
+        ],
+        [
+          "Ubah sekali",
+          "Coba ubah teks Kabar Nara pada header. Setiap halaman yang memakai layout itu akan ikut berubah. Rute lama tetap memasok $title."
+        ]
+      ],
+      "commands": [
+        [
+          "<x-layout>…</x-layout>",
+          "Bungkus halaman dengan layout."
+        ],
+        [
+          "{{ $slot }}",
+          "Letakkan isi halaman di sini."
+        ]
+      ],
+      "lab": "Buat folder components di resources/views. Simpan bagian 1 sebagai components/layout.blade.php di sana dan ganti isi resources/views/kabar.blade.php dengan bagian 2. Muat ulang /kabar.",
+      "example": "<!doctype html>\n<html lang=\"id\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Kabar Nara</title>\n</head>\n<body>\n  <header>Kabar Nara</header>\n  <main>{{ $slot }}</main>\n</body>\n</html>\n\n<x-layout>\n  <h1>{{ $title }}</h1>\n</x-layout>",
+      "verify": "Header Kabar Nara tampil sekali, diikuti judul dari rute. Coba hapus sementara {{ $slot }} lalu pulihkan setelah melihat perbedaannya.",
+      "diagnose": "Jika hanya header yang muncul, periksa $slot di dalam main. Jika komponen tidak ditemukan, cek ejaan folder components dan ekstensi .blade.php.",
+      "questions": [
+        {
+          "prompt": "Di mana nama redaksi bersama sebaiknya ditulis?",
+          "correct": "Di layout",
+          "wrong": "Di setiap route",
+          "why": "Header yang sama cukup dibuat sekali di layout.",
+          "input": false
+        },
+        {
+          "prompt": "Apa nama variabel penampung isi komponen, termasuk tanda dolar?",
+          "correct": "$slot",
+          "wrong": "$title",
+          "why": "Blade menaruh isi di antara tag komponen dalam $slot.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 5",
+          "https://www.youtube.com/watch?v=00o1vJYTp4I"
+        ],
+        [
+          "Laravel 13 • Blade",
+          "https://laravel.com/docs/13.x/blade"
+        ]
+      ]
+    },
+    {
+      "id": "M2.2",
+      "alias": "WEB-6",
+      "title": "Papan dua berita",
+      "topic": "Data view dan perulangan",
+      "practice": "Ganti satu judul dengan daftar. Rancang pesan yang muncul saat belum ada laporan.",
+      "requires": "M2.1",
+      "minutes": 20,
+      "goal": "Render daftar kabar dan pesan saat data kosong.",
+      "lesson": "Kapal sering tiba bersamaan. Mengirim satu judul tidak cukup. Rute dapat memasok seluruh daftar sekaligus dan template mengubah tiap baris menjadi sebuah item HTML.",
+      "guide": [
+        [
+          "Ganti bentuk data",
+          "Kunci posts sekarang berisi daftar array seperti latihan PHP pertama. Variabel di view juga berubah dari $title menjadi $posts."
+        ],
+        [
+          "Baca setiap item",
+          "@forelse bekerja seperti foreach. Pada tiap putaran, $post berisi satu array dan $post['title'] membaca judulnya. @endforelse menutup blok."
+        ],
+        [
+          "Lindungi keadaan kosong",
+          "Saat daftar kosong, Blade hanya merender bagian @empty. Pengunjung bisa membedakan hari tanpa kabar dari halaman yang rusak."
+        ]
+      ],
+      "commands": [
+        [
+          "@forelse ($posts as $post)",
+          "Mulai perulangan yang menangani daftar kosong."
+        ],
+        [
+          "@empty",
+          "Tampilkan alternatif jika tidak ada item."
+        ]
+      ],
+      "lab": "Ganti route /kabar dengan bagian 1 dan isi kabar.blade.php dengan bagian 2. Periksa hasil. Ganti sementara nilai posts menjadi [] untuk menguji keadaan kosong, lalu pulihkan.",
+      "example": "Route::get('/kabar', fn () => view('kabar', [\n    'posts' => [\n        ['title' => 'Kapal pagi'],\n        ['title' => 'Pasang sore'],\n    ],\n]));\n\n<x-layout>\n  <ul>\n    @forelse ($posts as $post)\n      <li>{{ $post['title'] }}</li>\n    @empty\n      <li>Belum ada kabar</li>\n    @endforelse\n  </ul>\n</x-layout>",
+      "verify": "Ada dua judul. Saat data menjadi [], hanya satu pesan Belum ada kabar muncul.",
+      "diagnose": "Jika variabel tidak dikenali, cocokkan posts di rute dengan $posts di view. Pastikan $post tunggal hanya digunakan dalam loop.",
+      "questions": [
+        {
+          "prompt": "Bagian mana yang berjalan saat daftar kosong?",
+          "correct": "@empty",
+          "wrong": "Isi sebelum @empty",
+          "why": "@forelse melewati badan loop jika jumlah item nol.",
+          "input": false
+        },
+        {
+          "prompt": "Berapa elemen li yang tampil untuk daftar kosong dalam contoh?",
+          "correct": "1",
+          "wrong": "0",
+          "why": "Pesan pengganti juga dibungkus dengan satu li.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 6",
+          "https://www.youtube.com/watch?v=76YsC4EjGE4"
+        ],
+        [
+          "Laravel 13 • Blade",
+          "https://laravel.com/docs/13.x/blade"
+        ]
+      ]
+    },
+    {
+      "id": "D2",
+      "alias": "WEB-7",
+      "title": "Laci arsip",
+      "topic": "Model PHP dan pemisahan data",
+      "practice": "Pindahkan daftar ke kelas Bulletin dan tambahkan satu kabar tanpa menyunting template.",
+      "requires": "M2.2",
+      "minutes": 25,
+      "goal": "Pindahkan daftar dari rute ke kelas arsip sederhana.",
+      "lesson": "Nila ingin mengganti sumber data tanpa mendesain ulang papan. Kita coba dulu dengan kelas PHP biasa yang menyediakan daftar. Di bab berikutnya Eloquent akan mengambil alih tugas itu.",
+      "guide": [
+        [
+          "Beri alamat kelas",
+          "Simpan kelas Bulletin di app/Models/Bulletin.php. Namespace App\\Models mengikuti letak berkas. Composer membantu PHP memuat kelas itu ketika dipakai."
+        ],
+        [
+          "Tentukan hasil",
+          "public membuat metode dapat dipanggil dari luar kelas. static memungkinkan Bulletin::all() dipanggil langsung. Tipe array setelah tanda titik dua menyatakan jenis nilai kembali."
+        ],
+        [
+          "Pisahkan tugas",
+          "Model menyiapkan data, route memilih view dan view menampilkan daftar. Selama bentuk data tetap cocok, template dapat dipakai lagi meski sumbernya berubah."
+        ]
+      ],
+      "commands": [
+        [
+          "Bulletin::all()",
+          "Ambil daftar dari metode statis."
+        ],
+        [
+          "return",
+          "Kirim nilai kembali ke pemanggil."
+        ]
+      ],
+      "lab": "Buat app/Models/Bulletin.php dengan bagian 1. Ganti rute /kabar memakai bagian 2 tanpa mengubah Blade. Tambahkan judul ketiga di kelas dan segarkan halaman.",
+      "example": "<?php\nnamespace App\\Models;\nclass Bulletin\n{\n    public static function all(): array\n    {\n        return [\n            ['title' => 'Kapal pagi'],\n            ['title' => 'Pasang sore'],\n        ];\n    }\n}\n\nRoute::get('/kabar', fn () => view('kabar', [\n    'posts' => \\App\\Models\\Bulletin::all(),\n]));",
+      "verify": "Sebelum menambah judul, hasil sama dengan latihan lalu. Setelah perubahan hanya di model, daftar berisi tiga judul.",
+      "diagnose": "Class not found sering berarti nama berkas, kapitalisasi Bulletin, atau namespace keliru. Cek juga tag pembuka PHP pada file baru.",
+      "questions": [
+        {
+          "prompt": "Jika struktur daftar tetap, apakah Blade perlu diubah?",
+          "correct": "Tidak",
+          "wrong": "Ya",
+          "why": "Template masih menerima posts dengan kunci title.",
+          "input": false
+        },
+        {
+          "prompt": "Di mana kamu menambah judul ketiga?",
+          "correct": "Bulletin.php",
+          "wrong": "layout.blade.php",
+          "why": "Sumber daftar sudah berpindah ke Bulletin.",
+          "input": false
+        },
+        {
+          "prompt": "Apa fungsi static di contoh?",
+          "correct": "Memanggil metode lewat kelas",
+          "wrong": "Membuat data tersimpan permanen",
+          "why": "Metode statis tidak memerlukan objek Bulletin baru.",
+          "input": false
+        },
+        {
+          "prompt": "Ketik nama metode penghasil daftar tanpa kurung.",
+          "correct": "all",
+          "wrong": "posts",
+          "why": "Bulletin::all() mengembalikan array yang diberikan ke view.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 7",
+          "https://www.youtube.com/watch?v=dzjBbvKjbaQ"
+        ],
+        [
+          "Laravel 13 • Structure",
+          "https://laravel.com/docs/13.x/structure"
+        ]
+      ]
+    },
+    {
+      "id": "B2",
+      "alias": "WEB-8",
+      "title": "Gudang tanpa rak",
+      "topic": "Database dan migration",
+      "practice": "Tentukan kolom tabel posts dan periksa status migration sebelum dan sesudah diterapkan.",
+      "requires": "D2",
+      "minutes": 30,
+      "goal": "Bangun tabel posts dengan kolom title melalui migration.",
+      "lesson": "Setiap berita baru masih menuntut perubahan kode. Kita perlu tempat menyimpan data. Migration mencatat bentuk tabel dalam berkas PHP yang bisa dijalankan lagi di lingkungan latihan lain.",
+      "guide": [
+        [
+          "Kenali dua berkas",
+          "make:model Post -m menghasilkan model Post dan migration bertanda waktu. Secara konvensi, model Post memakai tabel posts. Kita baru menyiapkan tabel, belum membaca isinya."
+        ],
+        [
+          "Susun kolom",
+          "Dalam up(), Schema::create memuat definisi kolom. id memberi setiap baris identitas unik. string menyimpan judul pendek, timestamps menyediakan created_at dan updated_at. Pertahankan down() bawaan untuk membalik perubahan."
+        ],
+        [
+          "Pastikan diterapkan",
+          "migrate menjalankan migration tertunda pada koneksi aktif. migrate:status memperlihatkan mana yang sudah dijalankan. Menyimpan kode saja belum mengubah database."
+        ]
+      ],
+      "commands": [
+        [
+          "php artisan make:model Post -m",
+          "Buat model beserta migration."
+        ],
+        [
+          "php artisan migrate:status",
+          "Periksa status tiap migration."
+        ]
+      ],
+      "lab": "Jalankan bagian 1 sekali. Di database/migrations/..._create_posts_table.php, ganti hanya isi callback Schema::create dengan bagian 2. Jalankan bagian 3 di terminal. Biarkan rute memakai Bulletin dulu.",
+      "example": "php artisan make:model Post -m\n\n$table->id();\n$table->string('title');\n$table->timestamps();\n\nphp artisan migrate\nphp artisan migrate:status",
+      "verify": "Baris create_posts_table berstatus Ran. Halaman tetap membaca Bulletin sampai kita menghubungkannya dengan Post.",
+      "diagnose": "Jika status Pending, jalankan migrate. Jika migration sudah Ran tetapi kolom title terlupa, buat migration tambahan dengan make:migration add_title_to_posts_table --table=posts dan tambahkan kolom di dalam callback Schema::table pada up() sebelum migrate.",
+      "questions": [
+        {
+          "prompt": "Berkas migration sudah ada, status Pending. Apa penyebab tabel belum ada?",
+          "correct": "Migration belum dijalankan",
+          "wrong": "Nama view salah",
+          "why": "Pembuatan berkas dan penerapan skema adalah dua langkah.",
+          "input": false
+        },
+        {
+          "prompt": "Perintah mana yang menerapkan skema?",
+          "correct": "php artisan migrate",
+          "wrong": "php artisan make:model Post",
+          "why": "migrate menjalankan perubahan tertunda.",
+          "input": false
+        },
+        {
+          "prompt": "Mengapa isi papan tetap sama?",
+          "correct": "Route masih membaca Bulletin",
+          "wrong": "Migration menyalin data otomatis",
+          "why": "Belum ada kode yang membaca posts dari database.",
+          "input": false
+        },
+        {
+          "prompt": "Ketik nama tabel untuk model Post sesuai konvensi.",
+          "correct": "posts",
+          "wrong": "post",
+          "why": "Eloquent memakai bentuk jamak snake_case secara default.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 8",
+          "https://www.youtube.com/watch?v=eghZY9-3Wko"
+        ],
+        [
+          "Laravel 13 • Migrations",
+          "https://laravel.com/docs/13.x/migrations"
+        ]
+      ]
+    }
+  ]
+}

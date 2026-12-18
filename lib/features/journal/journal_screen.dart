@@ -36,7 +36,7 @@ class JournalScreen extends StatelessWidget {
               title: const Text('Riwayat terbaru'),
               children: [
                 FutureBuilder(
-                  future: g.store.history(q.id),
+                  future: g.history(q),
                   builder: (context, snapshot) {
                     if (snapshot.hasError) {
                       return const Text('Gagal membaca riwayat.');

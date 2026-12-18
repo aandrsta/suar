@@ -6,9 +6,10 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/quest_button.dart';
 
 class LabCard extends StatelessWidget {
+  final bool web;
   final Chapter chapter;
   final Quest q;
-  const LabCard(this.chapter, this.q, {super.key});
+  const LabCard(this.chapter, this.q, {required this.web, super.key});
 
   @override
   Widget build(BuildContext context) => Column(
@@ -39,7 +40,10 @@ class LabCard extends StatelessWidget {
       Panel([
         ExpansionTile(
           tilePadding: EdgeInsets.zero,
-          title: Text('Perintah (${q.commands.length})', style: heading),
+          title: Text(
+            '${web ? "Kode dan perintah" : "Perintah"} (${q.commands.length})',
+            style: heading,
+          ),
           expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final (command, meaning) in q.commands) ...[
@@ -50,7 +54,7 @@ class LabCard extends StatelessWidget {
             ],
           ],
         ),
-        const Text('LAB LINUX', style: tagStyle),
+        Text(web ? 'LAB WEB' : 'LAB LINUX', style: tagStyle),
         tiny,
         Text(q.lab),
         gap,

@@ -39,10 +39,10 @@ void main() {
         '${Directory.systemTemp.path}/suar-test-${DateTime.now().microsecondsSinceEpoch}.db';
     final factory = databaseFactoryFfiNoIsolate;
     addTearDown(() => factory.deleteDatabase(path));
-    final chapters = await loadCampaign();
-    final q = chapters.first.quests.first;
+    final paths = await loadPaths();
+    final q = paths.values.first.first.quests.first;
     final first = Campaign(
-      chapters,
+      paths,
       ProgressRepository(await openGame(factory: factory, path: path)),
     );
     await first.answer(q, q.questions.first.correct);
@@ -53,7 +53,7 @@ void main() {
     );
     addTearDown(reopened.db.close);
     await reopened.read();
-    final next = Campaign(chapters, reopened);
+    final next = Campaign(paths, reopened);
     expect(next.passed(q), false);
     expect(next.done(q), false);
     expect(next.record(q.id)['result'], '404');

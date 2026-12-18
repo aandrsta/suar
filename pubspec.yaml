@@ -1,5 +1,5 @@
 name: suar
-description: "Suar — kampanye RPG belajar DevOps di Android."
+description: "Suar — kampanye RPG belajar Web Dev dan DevOps di Android."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -61,6 +61,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/campaign/
+    - assets/web/
     - assets/fonts/ChakraPetch-OFL.txt
     - assets/fonts/PixelifySans-OFL.txt
     - assets/fonts/JetBrainsMono-OFL.txt

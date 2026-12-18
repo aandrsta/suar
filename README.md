@@ -4,7 +4,7 @@
 
 > the lighthouse is green. why did the last ship turn back?
 
-**Suar** is a pixel art RPG for Android that teaches DevOps in Indonesian. you're the new keeper on the Nara islands, and Nila just handed you the night shift log.
+**Suar** is a pixel art RPG for Android that teaches Web Dev and DevOps in Indonesian. you're the new keeper on the Nara islands, and Nila just handed you the night shift log.
 
 ```text
 07:10 GET /health 200
@@ -13,7 +13,9 @@
 
 the keeper checked the light. the captain needed the map. both of them were telling the truth.
 
-that's your first quest.
+that's your first DevOps quest. choose **Web Dev** instead and Nila needs you to build a news site for the harbor.
+
+pick a path in your profile or switch at the top of the map. your last choice is saved. each path has its own XP, quest progress, journal, portfolio and interview practice. existing saves open in DevOps.
 
 <p align="center">
   <img src="docs/images/map.png" width="30%" alt="The keeper and the lighthouse at Pos Jaga">
@@ -21,7 +23,23 @@ that's your first quest.
   <img src="docs/images/mq3.png" width="30%" alt="MQ-3 lesson on processes and local ports">
 </p>
 
-## one little service, eight lighthouses
+## web dev · build Kabar Nara
+
+work through **17 quests and 50 questions** across four chapters. the lessons, story and labs are original to Suar. the sequence follows [WPU’s Tutorial Laravel 11](https://www.youtube.com/playlist?list=PLFIM0718LjIW1Xb7cVj7LdAr32ATDQMdr). the labs use [Laravel 13](https://laravel.com/docs/13.x/installation), PHP 8.3–8.5, Composer 2 and PDO SQLite. start with **Redaksi Nara → Kabar pertama** in an empty practice folder. keep the same Laravel project throughout.
+
+| chapter | what you'll build |
+| --- | --- |
+| 01 · Redaksi Nara | print a PHP array, start Laravel, add a route and render a Blade view |
+| 02 · Balai Cetak | share a layout, display a list, separate the model and migrate a table |
+| 03 · Rumah Penulis | save Eloquent models, generate sample posts and link authors and categories |
+| 04 · Menara Kabar | seed reports, measure query counts and keep search filters across pages |
+
+<p align="center">
+  <img src="docs/images/web.png" width="30%" alt="Web Dev selected on the Redaksi Nara map">
+  <img src="docs/images/web-study.png" width="30%" alt="The PHP and Laravel study map with optional WPU videos">
+</p>
+
+## devops · one little service, eight lighthouses
 
 you'll spend the whole campaign looking after **Suar**, a tiny harbor website with a route map and a health check. it starts out as two files on your laptop. by the last chapter, you'll have shipped a bad release, figured out who it affected, and brought the right map back online.
 
@@ -36,7 +54,7 @@ you'll spend the whole campaign looking after **Suar**, a tiny harbor website wi
 | 07 · Balai Gema | turn access logs into an error rate and explain what the number leaves out |
 | 08 · Suar Utama | investigate a map that returns `200 OK` but sends ships to the wrong island |
 
-## how to play
+## how to play DevOps
 
 keep your phone next to your Linux terminal. open **Pos Jaga → Buku piket** and give yourself about 25 minutes. use an empty practice folder such as `~/projects/devops-notes-api`, separate from this Flutter repo.
 
@@ -46,12 +64,12 @@ keep your phone next to your Linux terminal. open **Pos Jaga → Buku piket** an
 
 the app checks your answers. it can't see your terminal, so keep your commits, runbook, and incident notes in your own lab repo.
 
-## what's in v1.0.0
+## how progress works
 
-- **43 quests and 124 questions** — 17 main quests, 8 dungeons, and 8 boss fights make up the story. take a detour for 9 side quests and a GitHub Actions bounty.
-- **a study map** — tap the graduation cap to find the six starter quests. lessons are built in, with optional links for deeper reading.
+- **43 DevOps quests and 124 questions** — 17 main quests, 8 dungeons, and 8 boss fights make up the story. take a detour for 9 side quests and a GitHub Actions bounty.
+- **a study map** — tap the graduation cap to find the six DevOps starter quests or all 17 Web Dev quests. lessons are built in, with optional links for deeper reading.
 - **a keeper's journal** — revisit attempts, jot down what went wrong, and copy a summary of your progress. finish the last boss to unlock interview practice.
-- **offline play** — lessons, quizzes, and saves live on your device. no account required. external links, image downloads for Docker labs, and remote GitHub exercises need internet access.
+- **offline play** — lessons, quizzes, and saves live on your device. no account required. external links, installing Laravel dependencies, image downloads for Docker labs, and remote GitHub exercises need internet access.
 
 your progress lives in SQLite. uninstalling the app or clearing its data can erase your save. the journal summary is for reading and sharing. it cannot restore a save.
 

@@ -8,7 +8,7 @@ import 'journal_screen.dart';
 
 String summary(Campaign g) {
   final out = StringBuffer(
-    'Suar • Progres belajar (praktik belum diverifikasi)\n',
+    'Suar • ${g.path.label} • Progres belajar (praktik belum diverifikasi)\n',
   );
   for (final (i, c) in g.chapters.indexed) {
     out.writeln('\n${i + 1}. ${c.topic}');
@@ -36,7 +36,7 @@ class PortfolioScreen extends StatefulWidget {
 }
 
 class _PortfolioState extends State<PortfolioScreen> {
-  static const prompts = [
+  static const devopsPrompts = [
     'Mengapa health hijau meski rute salah?',
     'Apa bukti yang mendukung rollback?',
     'Bagaimana mencegah insiden berulang?',
@@ -45,9 +45,16 @@ class _PortfolioState extends State<PortfolioScreen> {
   @override
   Widget build(BuildContext context) {
     final g = widget.g;
+    final prompts = g.isWeb
+        ? const [
+            'Bagaimana sebuah URL berubah menjadi halaman Blade?',
+            'Bagaimana kamu membuktikan masalah N+1 sudah teratasi?',
+            'Bagaimana menjaga filter saat berpindah halaman?',
+          ]
+        : devopsPrompts;
     final text = summary(g);
     return PageBody('Portofolio', [
-      Text('${g.lights} / 8 bab selesai', style: titleStyle),
+      Text('${g.lights} / ${g.chapters.length} bab selesai', style: titleStyle),
       tiny,
       const Text(
         'Pratinjau catatan pribadi. Periksa data sensitif sebelum berbagi.',
@@ -63,15 +70,17 @@ class _PortfolioState extends State<PortfolioScreen> {
         }, icon: Icons.copy),
       ]),
       gap,
-      if (g.lights == 8) ...[
+      if (g.lights == g.chapters.length) ...[
         const Text('Ujian guild junior', style: titleStyle),
         gap,
-        const Text(
-          'Pekan 9 • Serah terima piket\nUlangi setup bersih 90 menit, perbaiki README 60 menit, demo insiden 60 menit dan evaluasi 30 menit. Minta orang lain mengikuti panduan rilis dan rollback.',
+        Text(
+          g.isWeb
+              ? 'Demo Kabar Nara • Siapkan basis data latihan, isi berita dari seeder, lalu tunjukkan pencarian dan perpindahan halaman. Catat cara menjalankan proyek di README.'
+              : 'Pekan 9 • Serah terima piket\nUlangi setup bersih 90 menit, perbaiki README 60 menit, demo insiden 60 menit dan evaluasi 30 menit. Minta orang lain mengikuti panduan rilis dan rollback.',
         ),
         gap,
         const Text(
-          'Pekan 10 • Sidang guild\nPilih dua lowongan 45 menit, petakan bukti 75 menit, tulis dua poin CV 45 menit dan wawancara 75 menit. Pilih maksimal dua hal untuk dilatih lagi.',
+          'Sidang guild\nPilih dua lowongan 45 menit, petakan bukti 75 menit, tulis dua poin CV 45 menit dan wawancara 75 menit. Pilih maksimal dua hal untuk dilatih lagi.',
         ),
         gap,
         NoteForm(g, 'career', const [

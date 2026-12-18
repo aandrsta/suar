@@ -66,6 +66,18 @@ void main() {
     await capture('study');
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Web Dev'));
+    await tester.runAsync(() => waitSave(g));
+    await tester.pumpAndSettle();
+    await capture('web');
+    await tester.tap(find.byTooltip('Peta belajar'));
+    await tester.pumpAndSettle();
+    await capture('web-study');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('DevOps'));
+    await tester.runAsync(() => waitSave(g));
+    await tester.pumpAndSettle();
     await tester.pumpWidget(
       RepaintBoundary(
         key: key,

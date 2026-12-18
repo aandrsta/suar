@@ -62,8 +62,12 @@ class _AppState extends State<MyApp> {
         }
         return ListenableBuilder(
           listenable: g,
-          builder: (_, child) =>
-              g.record('profile').isEmpty ? Profile(g) : MapScreen(g),
+          builder: (_, child) => g.record('profile').isEmpty
+              ? Profile(g)
+              : AbsorbPointer(
+                  absorbing: g.busy,
+                  child: MapScreen(g, key: ValueKey(g.path)),
+                ),
         );
       },
     ),

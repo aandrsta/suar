@@ -109,7 +109,7 @@ class _QuestState extends State<QuestScreen> {
                   gap,
                 ],
                 if (!quiz) ...[
-                  LabCard(widget.chapter, q),
+                  LabCard(widget.chapter, q, web: g.isWeb),
                   gap,
                   QuestButton(
                     complete

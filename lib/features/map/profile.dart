@@ -5,6 +5,8 @@ import '../../core/widgets/sea.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/quest_button.dart';
 import '../campaign/campaign_controller.dart';
+import '../campaign/learning_path.dart';
+import 'path_picker.dart';
 
 class Profile extends StatefulWidget {
   final Campaign g;
@@ -15,6 +17,7 @@ class Profile extends StatefulWidget {
 
 class _ProfileState extends State<Profile> {
   static const choices = {
+    'PHP': ['Baru mulai', 'Paham array dan fungsi', 'Terbiasa Laravel'],
     'Linux': ['Pengguna harian', 'Baru mulai', 'Terbiasa Bash'],
     'Git': ['Commit dan push', 'Baru mulai', 'Branch dan merge'],
     'Perangkat': ['Laptop Linux', 'WSL', 'Belum ada laptop'],
@@ -24,25 +27,39 @@ class _ProfileState extends State<Profile> {
     for (final e in choices.entries)
       e.key: widget.g.record('profile')[e.key] as String? ?? e.value.first,
   };
+  late LearningPath path = widget.g.path;
   late bool reduced = widget.g.reduced;
   @override
   Widget build(BuildContext context) {
     final g = widget.g;
     final first = g.record('profile').isEmpty;
+    final web = path == LearningPath.web;
     return PageBody(first ? appName : 'Profil penjaga', [
       const Sea(1, lit: false, reduced: true),
       gap,
       const Text('KEPULAUAN NARA', style: tagStyle),
       tiny,
-      const Text('Penjaga Delapan Suar', style: titleStyle),
+      PathPicker(path, onChanged: (next) => setState(() => path = next)),
       tiny,
       const Text(
-        'Delapan mercusuar padam. Di ruang jaga, semua lampu indikator masih hijau. Nila menunggumu di dermaga.',
+        'Kamu bisa berganti jalur di peta. XP dan jurnal tiap jalur disimpan terpisah.',
+        style: small,
+      ),
+      gap,
+      Text(web ? 'Redaksi Nara' : 'Penjaga Delapan Suar', style: titleStyle),
+      tiny,
+      Text(
+        web
+            ? 'Kabar dermaga terselip di antara tumpukan kertas. Bantu Nila membangun situs berita yang bisa dicari para nakhoda.'
+            : 'Delapan mercusuar padam. Di ruang jaga, semua lampu indikator masih hijau. Nila menunggumu di dermaga.',
       ),
       gap,
       Panel([
-        for (final e in choices.entries) ...[
+        for (final e in choices.entries.where(
+          (e) => e.key != (web ? 'Linux' : 'PHP'),
+        )) ...[
           DropdownButtonFormField<String>(
+            key: ValueKey(e.key),
             initialValue: settings[e.key],
             isExpanded: true,
             decoration: InputDecoration(labelText: e.key),
@@ -62,7 +79,9 @@ class _ProfileState extends State<Profile> {
         ),
         Text(
           settings['Perangkat'] == 'Belum ada laptop'
-              ? 'Kuis bisa dicoba di HP. Untuk praktik, gunakan terminal Linux atau lab browser.'
+              ? web
+                    ? 'Kuis bisa dicoba di HP. Gunakan komputer dengan PHP dan Composer untuk lab.'
+                    : 'Kuis bisa dicoba di HP. Untuk praktik, gunakan terminal Linux atau lab browser.'
               : 'Gunakan data dummy di repo latihan. Progres hanya tersimpan di perangkat ini.',
           style: small,
         ),
@@ -70,6 +89,7 @@ class _ProfileState extends State<Profile> {
         QuestButton(first ? 'Mulai petualangan' : 'Simpan profil', () async {
           final saved = await g.note('profile', {
             ...settings,
+            'path': path.name,
             'reduced': reduced,
           });
           if (!context.mounted) return;

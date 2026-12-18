@@ -1,0 +1,308 @@
+{
+  "version": 2,
+  "place": "Redaksi Nara",
+  "topic": "PHP, Laravel & Blade",
+  "story": "Kapal pagi sudah berangkat, tapi jadwalnya masih di laci. Bisakah kamu menayangkan kabar pertama sebelum kapal kedua tiba?",
+  "ending": "Papan pertama menyala. Dua nakhoda meminta tampilan yang sama untuk kabar dari pulau lain.",
+  "source": "Web Programming UNPAS • Tutorial Laravel 11",
+  "tools": "PHP 8.3–8.5, Composer 2, PDO SQLite, editor dan browser.",
+  "setup": "Gunakan folder latihan kosong untuk WEB-1. Instalasi Laravel di WEB-2 perlu internet. Lanjutkan WEB-3 dan WEB-4 di folder kabar-nara dengan php artisan serve tetap berjalan.",
+  "quests": [
+    {
+      "id": "M1.1",
+      "alias": "WEB-1",
+      "title": "Kabar pertama",
+      "topic": "Dasar PHP dan cara kerja Laravel",
+      "practice": "Tulis dua kabar dalam array PHP. Tukar urutannya dan tebak keluaran foreach sebelum menjalankan skrip.",
+      "requires": null,
+      "minutes": 15,
+      "goal": "Cetak dua judul dari satu daftar PHP.",
+      "lesson": "Nila menyerahkan dua kertas. Keduanya punya judul, tetapi isinya berbeda. Kita bisa menyimpan pola itu dalam array, lalu memakai satu aturan untuk mencetak semua judul. Nanti Laravel akan mengirim hasilnya ke browser.",
+      "guide": [
+        [
+          "Di mana PHP berjalan?",
+          "Browser meminta alamat ke server. Di server, Laravel memilih kode PHP untuk permintaan itu dan mengirim respons, misalnya HTML. Untuk melihat apa yang dilakukan PHP saja, kita mulai dari terminal."
+        ],
+        [
+          "Membaca satu kabar",
+          "Variabel diawali $. Di dalam array, tanda => memasangkan kunci dengan nilai. $posts[0] berarti baris pertama dan $posts[0]['title'] mengambil judulnya. Indeks daftar dimulai dari nol."
+        ],
+        [
+          "Dari satu ke banyak",
+          "foreach mengambil satu elemen pada tiap putaran dan menaruhnya di $post. echo mengeluarkan teks. PHP_EOL menutup baris agar judul berikutnya tidak menempel."
+        ]
+      ],
+      "commands": [
+        [
+          "php -v",
+          "Lihat versi PHP yang dipakai terminal."
+        ],
+        [
+          "php kabar.php",
+          "Jalankan berkas tanpa server web."
+        ]
+      ],
+      "lab": "Untuk lab ini cukup PHP dan editor teks. Simpan bagian 1 sebagai kabar.php di folder latihan. Jalankan bagian 2 di terminal dari folder itu. Tukar urutan kedua baris data dan jalankan lagi.",
+      "example": "<?php\n$posts = [\n    ['title' => 'Kapal pagi'],\n    ['title' => 'Pasang sore'],\n];\nforeach ($posts as $post) {\n    echo $post['title'], PHP_EOL;\n}\n\nphp -v\nphp kabar.php",
+      "verify": "Dua baris tampil. Sebelum ditukar, Kapal pagi muncul lebih dulu. Sesudahnya, Pasang sore berada di atas.",
+      "diagnose": "Jika teks kode ikut tercetak, cek tag pembuka <?php. Jika muncul Undefined array key, samakan ejaan title pada data dan saat dibaca.",
+      "questions": [
+        {
+          "prompt": "Ekspresi mana yang membaca judul pertama?",
+          "correct": "$posts[0]['title']",
+          "wrong": "$posts[1]['title']",
+          "why": "Elemen pertama memakai indeks 0. Kunci title memilih satu nilai dari elemen itu.",
+          "input": false
+        },
+        {
+          "prompt": "Berapa baris judul yang dicetak setelah data ditukar?",
+          "correct": "2",
+          "wrong": "1",
+          "why": "Urutannya berubah, tetapi foreach tetap mengunjungi dua kabar.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 1",
+          "https://www.youtube.com/watch?v=T1TR-RGf2Pw"
+        ],
+        [
+          "PHP Manual • Array",
+          "https://www.php.net/manual/en/language.types.array.php"
+        ]
+      ]
+    },
+    {
+      "id": "M1.2",
+      "alias": "WEB-2",
+      "title": "Menyalakan redaksi",
+      "topic": "Instalasi dan konfigurasi",
+      "practice": "Periksa PHP dan driver SQLite, buat proyek kabar-nara lewat Composer, lalu buka halaman lokal pertamamu.",
+      "requires": "M1.1",
+      "minutes": 30,
+      "goal": "Jalankan proyek Laravel 13 di komputer sendiri.",
+      "lesson": "Skrip tadi hanya mencetak teks sekali jalan. Situs berita perlu menerima banyak permintaan. Composer menyiapkan proyek Laravel, lalu Artisan menjalankan server untuk latihan lokal.",
+      "guide": [
+        [
+          "Cek alat",
+          "Gunakan PHP 8.3–8.5 dan Composer 2. Pastikan modul pdo_sqlite aktif di PHP terminal. Proyek baru ini memakai berkas SQLite untuk menyimpan data. Jika alat belum terpasang, buka referensi instalasi Laravel di Peta belajar atau unduh Composer dari getcomposer.org."
+        ],
+        [
+          "Kenali folder proyek",
+          "create-project menyalin kerangka ke kabar-nara dan memasang pustaka di vendor. Batas ^13.0 memilih lini Laravel 13. Video referensi memakai versi 11 sehingga tampilan awal bisa berbeda."
+        ],
+        [
+          "Pengaturan lokal",
+          "Buka .env di editor. Pastikan DB_CONNECTION=sqlite. Composer biasanya sudah menyiapkan APP_KEY dan database/database.sqlite. Simpan .env di komputer sendiri karena bisa berisi rahasia. Jangan membagikannya di jurnal."
+        ]
+      ],
+      "commands": [
+        [
+          "composer --version",
+          "Periksa bahwa Composer dikenali."
+        ],
+        [
+          "php artisan --version",
+          "Periksa versi framework dari direktori yang memuat artisan."
+        ],
+        [
+          "php artisan serve",
+          "Biarkan terminal tetap hidup. Tekan Ctrl+C untuk berhenti."
+        ]
+      ],
+      "lab": "Jalankan bagian 1 di folder latihan. Cari pdo_sqlite dalam daftar modul. Jika sudah ada, jalankan bagian 2 sekali untuk membuat proyek baru. Jalankan bagian 3 dan buka alamat yang dicetak. Gunakan terminal kedua di kabar-nara untuk perintah berikutnya.",
+      "example": "composer --version\nphp -m\n\ncomposer create-project laravel/laravel kabar-nara \"^13.0\"\ncd kabar-nara\n\nphp artisan --version\nphp artisan serve",
+      "verify": "Terminal melaporkan Laravel Framework 13.x dan browser menampilkan halaman awal Laravel.",
+      "diagnose": "Could not open input file: artisan berarti lokasi terminal perlu diperiksa. Jika driver SQLite hilang, cek php --ini dan aktifkan pdo_sqlite untuk PHP CLI, lalu jalankan php artisan migrate dari proyek.",
+      "questions": [
+        {
+          "prompt": "Di folder mana perintah Artisan dijalankan?",
+          "correct": "kabar-nara",
+          "wrong": "kabar-nara/public",
+          "why": "Berkas artisan berada di akar proyek, sejajar dengan composer.json.",
+          "input": false
+        },
+        {
+          "prompt": "Ketik nomor versi mayor Laravel yang dipilih oleh ^13.0.",
+          "correct": "13",
+          "wrong": "11",
+          "why": "Batas itu menerima pembaruan di lini 13 dan berhenti sebelum versi 14.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 2",
+          "https://www.youtube.com/watch?v=nW60yGRoUrs"
+        ],
+        [
+          "Laravel 13 • Installation",
+          "https://laravel.com/docs/13.x/installation"
+        ],
+        [
+          "Composer • Instalasi",
+          "https://getcomposer.org/download/"
+        ]
+      ]
+    },
+    {
+      "id": "D1",
+      "alias": "WEB-3",
+      "title": "Pintu dermaga",
+      "topic": "Struktur folder dan routing",
+      "practice": "Daftarkan halaman /kabar dan bandingkan responsnya dengan alamat yang salah ketik.",
+      "requires": "M1.2",
+      "minutes": 20,
+      "goal": "Hubungkan GET /kabar dengan sebuah respons teks.",
+      "lesson": "Halaman awal sudah muncul, tetapi /kabar belum dikenal. Laravel mencocokkan metode HTTP dan path dengan daftar route. Setelah menemukan pasangan yang tepat, Laravel menjalankan fungsi penanganannya.",
+      "guide": [
+        [
+          "Ikuti permintaan",
+          "Server meneruskan permintaan ke public/index.php. Di proyek ini kita mendaftarkan halaman browser di routes/web.php. Berkas tampilan ada di resources/views dan model ada di app/Models."
+        ],
+        [
+          "Baca kode rute",
+          "Route::get menerima path lalu fungsi. Bentuk fn () => 'Kabar Nara' adalah fungsi pendek yang mengembalikan teks. Tanda titik koma mengakhiri pernyataan."
+        ],
+        [
+          "Periksa daftar",
+          "route:list menampilkan rute yang terdaftar. Opsi --path menyaring hasil. GET|HEAD menandakan rute ini menerima GET serta permintaan header saja."
+        ]
+      ],
+      "commands": [
+        [
+          "Route::get",
+          "Daftarkan penanganan GET."
+        ],
+        [
+          "php artisan route:list --path=kabar",
+          "Lihat metode dan alamat yang memuat kabar."
+        ]
+      ],
+      "lab": "Tambahkan bagian 1 di akhir routes/web.php, setelah deklarasi Route bawaan. Jalankan bagian 2 di terminal. Buka /kabar dan /kabarr pada alamat server lokal.",
+      "example": "Route::get('/kabar', fn () => 'Kabar Nara');\n\nphp artisan route:list --path=kabar",
+      "verify": "/kabar menampilkan Kabar Nara. /kabarr mendapat 404 karena huruf terakhir berlebih.",
+      "diagnose": "Jika dua alamat sama-sama 404, cek server berasal dari folder kabar-nara. Jalankan route:list lagi setelah menyimpan file.",
+      "questions": [
+        {
+          "prompt": "Sebelum rute ditambahkan, apa hasil GET /kabar di proyek kosong?",
+          "correct": "404",
+          "wrong": "200",
+          "why": "Belum ada rute yang cocok.",
+          "input": false
+        },
+        {
+          "prompt": "Di mana kamu menambahkan rute halaman?",
+          "correct": "routes/web.php",
+          "wrong": "resources/views/kabar.php",
+          "why": "Pendaftaran rute halaman ada di routes/web.php.",
+          "input": false
+        },
+        {
+          "prompt": "Mengapa /kabarr gagal?",
+          "correct": "Path berbeda",
+          "wrong": "Browser perlu mengirim POST",
+          "why": "Rute tanpa parameter ini meminta path yang tepat.",
+          "input": false
+        },
+        {
+          "prompt": "Ketik metode untuk meminta isi halaman dari browser, dengan huruf kapital.",
+          "correct": "GET",
+          "wrong": "HEAD",
+          "why": "GET mengembalikan isi halaman. HEAD hanya meminta header.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 3",
+          "https://www.youtube.com/watch?v=x55ndgkD2QI"
+        ],
+        [
+          "Laravel 13 • Routing",
+          "https://laravel.com/docs/13.x/routing"
+        ]
+      ]
+    },
+    {
+      "id": "B1",
+      "alias": "WEB-4",
+      "title": "Judul yang menyamar",
+      "topic": "Template Blade dan escaping",
+      "practice": "Uji judul yang mengandung tag HTML. Bandingkan tampilan browser dengan sumber halaman.",
+      "requires": "D1",
+      "minutes": 25,
+      "goal": "Tampilkan judul sebagai teks meski ada tanda HTML.",
+      "lesson": "Seorang awak menulis <b>Pagi</b> di kolom judul. Nila perlu melihat apa yang diketik awak itu secara persis. Blade mengubah karakter khusus menjadi entitas HTML ketika nilai dicetak dengan kurung kurawal ganda.",
+      "guide": [
+        [
+          "Dari rute ke berkas",
+          "view('kabar') mencari resources/views/kabar.blade.php. Laravel memproses Blade di server sebelum mengirim HTML ke browser."
+        ],
+        [
+          "Kunci menjadi variabel",
+          "Argumen kedua view berupa array. Entri 'title' membuat $title tersedia di template. Nama harus sama, termasuk huruf besar dan kecil."
+        ],
+        [
+          "Bedakan teks dan markup",
+          "Elemen h1 berasal dari template. Tag b di dalam nilai title harus tetap berupa tulisan. Pakai {{ $title }} untuk data teks dari pengguna. Keluaran mentah dapat membuat browser menafsirkan masukan sebagai HTML."
+        ]
+      ],
+      "commands": [
+        [
+          "view('kabar', [...])",
+          "Kirim data ke template kabar."
+        ],
+        [
+          "{{ $title }}",
+          "Cetak judul dengan escaping HTML."
+        ]
+      ],
+      "lab": "Ganti rute /kabar lama dengan bagian 1. Buat resources/views/kabar.blade.php berisi bagian 2. Buka /kabar, lalu bandingkan tampilan dengan sumber halaman di browser.",
+      "example": "Route::get('/kabar', fn () => view('kabar', [\n    'title' => '<b>Pagi</b>',\n]));\n\n<h1>{{ $title }}</h1>",
+      "verify": "Teks <b>Pagi</b> terlihat lengkap di layar. Di sumber HTML, tanda pembuka < pada judul berubah menjadi &lt;.",
+      "diagnose": "View [kabar] not found berarti nama atau lokasi berkas belum cocok. Undefined variable $title berarti cek kunci array yang diberikan ke view.",
+      "questions": [
+        {
+          "prompt": "Judul hilang dengan pesan Undefined variable $title. Apa yang diperiksa?",
+          "correct": "Kunci data view",
+          "wrong": "Port server",
+          "why": "Template sudah berjalan, tetapi variabelnya belum tersedia.",
+          "input": false
+        },
+        {
+          "prompt": "Bagaimana mencetak judul dari pengguna?",
+          "correct": "{{ $title }}",
+          "wrong": "{!! $title !!}",
+          "why": "Kurung ganda melakukan escaping HTML.",
+          "input": false
+        },
+        {
+          "prompt": "Apa yang terlihat di browser?",
+          "correct": "<b>Pagi</b>",
+          "wrong": "Pagi tanpa tanda tag",
+          "why": "Browser menampilkan entitas sebagai karakter teks.",
+          "input": false
+        },
+        {
+          "prompt": "Ketik nama view yang dipakai di rute tanpa ekstensi.",
+          "correct": "kabar",
+          "wrong": "kabar.blade.php",
+          "why": "Laravel melengkapi nama kabar dengan ekstensi template.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 4",
+          "https://www.youtube.com/watch?v=vDx6VA-6a6Y"
+        ],
+        [
+          "Laravel 13 • Blade",
+          "https://laravel.com/docs/13.x/blade"
+        ]
+      ]
+    }
+  ]
+}

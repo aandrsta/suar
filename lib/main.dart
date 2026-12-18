@@ -8,10 +8,10 @@ import 'features/campaign/campaign_repository.dart';
 import 'features/progress/progress_repository.dart';
 
 Future<Campaign> start() async {
-  final chapters = await loadCampaign();
+  final paths = await loadPaths();
   final repo = ProgressRepository(await openGame());
   await repo.read();
-  return Campaign(chapters, repo);
+  return Campaign(paths, repo);
 }
 
 Future<void> main() async {

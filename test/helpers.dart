@@ -13,7 +13,7 @@ Future<Campaign> game() async {
     ),
   );
   await store.read();
-  return Campaign(await loadCampaign(), store);
+  return Campaign(await loadPaths(), store);
 }
 
 Future<void> waitSave(Campaign g) async {

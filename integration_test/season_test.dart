@@ -14,7 +14,7 @@ void main() {
     final path =
         '${await getDatabasesPath()}/qa-${DateTime.now().microsecondsSinceEpoch}.db';
     final db = await openGame(path: path);
-    final game = Campaign(await loadCampaign(), ProgressRepository(db));
+    final game = Campaign(await loadPaths(), ProgressRepository(db));
     addTearDown(() async {
       await db.close();
       await deleteDatabase(path);
@@ -37,7 +37,7 @@ void main() {
     addTearDown(reopened.close);
     final store = ProgressRepository(reopened);
     await store.read();
-    final session = Campaign(game.chapters, store);
+    final session = Campaign(game.paths, store);
     expect(session.xp, 980);
     await tester.pumpWidget(
       MyApp(key: const ValueKey('restart'), load: () async => session),

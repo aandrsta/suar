@@ -1,0 +1,373 @@
+{
+  "version": 2,
+  "place": "Menara Kabar",
+  "topic": "Seeder, pencarian & pagination",
+  "story": "Nakhoda mencari laporan angin kemarin. Ada belasan judul di meja dan kapal sudah siap berangkat. Bantu ia menemukan halaman yang tepat.",
+  "ending": "Kabar Nara mengudara. Nakhoda menemukan laporan angin di halaman kedua dan membawa salinannya ke kapal.",
+  "source": "Web Programming UNPAS • Tutorial Laravel 11",
+  "tools": "PHP 8.3–8.5, Composer 2, PDO SQLite, editor dan browser.",
+  "setup": "Lanjutkan di folder kabar-nara. Jalankan php artisan serve di terminal terpisah untuk membuka situs lokal.",
+  "quests": [
+    {
+      "id": "M4.1",
+      "alias": "WEB-13",
+      "title": "Dua belas laporan",
+      "topic": "Database seeder",
+      "practice": "Siapkan laporan Angin dan Ombak. Jalankan seeder dua kali untuk memeriksa apakah datanya berlipat.",
+      "requires": "B3",
+      "minutes": 30,
+      "goal": "Siapkan dua belas laporan uji yang konsisten untuk lab berikutnya.",
+      "lesson": "Judul acak berguna untuk mencoba tampilan, tetapi sulit dipakai untuk menguji pencarian yang harus selalu menghasilkan jumlah sama. Seeder menuliskan skenario contoh yang bisa dijalankan kembali.",
+      "guide": [
+        [
+          "Rancang percobaan",
+          "Siapkan enam judul dengan awalan Angin dan enam dengan awalan Ombak. Beri tanda [Nara] agar data lab mudah dipilih terpisah dari contoh sebelumnya."
+        ],
+        [
+          "Simpan lewat relasi",
+          "Factory User membuat satu penulis. firstOrNew mencari kategori Cuaca atau menyiapkan objek kosong. Operator ??= mengisi nilai hanya jika belum ada. save menyimpan kategori agar id tersedia."
+        ],
+        [
+          "Ulangi tanpa menggandakan laporan",
+          "Loop for berjalan dari 1 sampai 12. Untuk setiap judul kita cari baris lama sebelum membuat yang baru. Judul cukup sebagai penanda pada data latihan terkontrol ini. Situs nyata perlu identitas unik yang stabil."
+        ]
+      ],
+      "commands": [
+        [
+          "php artisan db:seed",
+          "Panggil metode run di DatabaseSeeder."
+        ],
+        [
+          "firstOrNew()",
+          "Ambil model pertama yang cocok atau buat objek baru yang belum disimpan."
+        ]
+      ],
+      "lab": "Ganti seluruh isi metode run() di database/seeders/DatabaseSeeder.php dengan bagian 1. Pertahankan kelas dan deklarasi lainnya. Jalankan bagian 2 di terminal, lalu bagian 3 di Tinker. Ulangi seeding dan cek lagi.",
+      "example": "$author = \\App\\Models\\User::where('email', 'nila@example.test')->first()\n    ?? \\App\\Models\\User::factory()->create([\n        'name' => 'Nila', 'email' => 'nila@example.test',\n    ]);\n$cat = \\App\\Models\\Category::where('name', 'Cuaca')->firstOrNew();\n$cat->name ??= 'Cuaca';\n$cat->save();\nfor ($i = 1; $i <= 12; $i++) {\n    $title = ($i <= 6 ? 'Angin' : 'Ombak').\" [Nara] $i\";\n    $post = \\App\\Models\\Post::where('title', $title)->firstOrNew();\n    $post->title = $title;\n    $post->user_id = $author->id;\n    $post->category_id = $cat->id;\n    $post->save();\n}\n\nphp artisan db:seed\n\n\\App\\Models\\Post::where('title', 'like', '%[Nara]%')->count();",
+      "verify": "Ada 12 laporan bertanda [Nara] setelah satu maupun dua kali seeding pada database latihan ini. Berita dari bab sebelumnya tetap ada.",
+      "diagnose": "Jika hasil nol, cek metode run yang diedit dan jalankan db:seed di proyek yang sama. Jika lebih dari 12, periksa apakah pencarian memakai judul yang sama persis setiap kali.",
+      "questions": [
+        {
+          "prompt": "Mengapa mencari judul sebelum membuat Post?",
+          "correct": "Untuk memakai kembali laporan yang ada",
+          "wrong": "Untuk menghapus semua berita lama",
+          "why": "Saat judul ditemukan, save memperbarui objek tersebut.",
+          "input": false
+        },
+        {
+          "prompt": "Berapa laporan Angin yang dibuat pada satu putaran awal?",
+          "correct": "6",
+          "wrong": "12",
+          "why": "Kondisi i <= 6 berlaku untuk enam iterasi pertama.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 13",
+          "https://www.youtube.com/watch?v=rAv8C0Nf9uk"
+        ],
+        [
+          "Laravel 13 • Seeding",
+          "https://laravel.com/docs/13.x/seeding"
+        ]
+      ]
+    },
+    {
+      "id": "M4.2",
+      "alias": "WEB-14",
+      "title": "Antrean di loket",
+      "topic": "Masalah N+1 dan eager loading",
+      "practice": "Catat jumlah query untuk tiga laporan. Ulangi setelah memuat penulis dengan eager loading.",
+      "requires": "M4.1",
+      "minutes": 25,
+      "goal": "Ukur jumlah query ketika memuat penulis tiga berita.",
+      "lesson": "Halaman tampak benar, tetapi petugas bolak-balik ke arsip untuk menanyakan nama yang sama. Eloquent bisa mengambil relasi saat pertama kali dibaca pada tiap objek. Inilah asal query tambahan di dalam loop.",
+      "guide": [
+        [
+          "Hitung biaya lazy loading",
+          "Satu query mengambil tiga berita. Tanpa relasi yang telah dimuat, akses user pada tiga objek dapat memicu tiga query lagi meskipun id penulisnya sama. Totalnya 1 + N."
+        ],
+        [
+          "Muat bersama",
+          "with('user') meminta Eloquent mengumpulkan id terkait dan mengambil penulis dalam satu query tambahan. Setiap objek kemudian memakai data relasi yang sudah tersedia."
+        ],
+        [
+          "Ukur dengan adil",
+          "Gunakan pembuat query baru untuk tiap percobaan. Kosongkan catatan sebelum membaca data. Kita hanya mengukur query dalam contoh Tinker ini, tanpa pagination atau middleware web."
+        ]
+      ],
+      "commands": [
+        [
+          "DB::enableQueryLog()",
+          "Aktifkan pencatatan di sesi lab singkat."
+        ],
+        [
+          "DB::flushQueryLog()",
+          "Kosongkan catatan query tanpa menghapus data."
+        ],
+        [
+          "with('user')",
+          "Muat penulis sebelum mengakses properti relasi."
+        ]
+      ],
+      "lab": "Buka php artisan tinker setelah seeding. Jalankan bagian 1 sekali, lalu bagian 2 dan 3 baris per baris di sesi yang sama. Bandingkan dua hasil count. Akhiri sesi dengan exit.",
+      "example": "\\Illuminate\\Support\\Facades\\DB::enableQueryLog();\n$base = fn () => \\App\\Models\\Post::where('title', 'like', 'Angin [Nara]%')->limit(3);\n\n\\Illuminate\\Support\\Facades\\DB::flushQueryLog();\n$rows = $base()->get();\nforeach ($rows as $row) { $row->user->name; }\ncount(\\Illuminate\\Support\\Facades\\DB::getQueryLog());\n\n\\Illuminate\\Support\\Facades\\DB::flushQueryLog();\n$rows = $base()->with('user')->get();\nforeach ($rows as $row) { $row->user->name; }\ncount(\\Illuminate\\Support\\Facades\\DB::getQueryLog());",
+      "verify": "Pada konfigurasi bawaan dengan tiga laporan berpenulis, jumlah query turun dari 4 menjadi 2.",
+      "diagnose": "Periksa $rows->count() dan isi log. Pastikan seeder sudah berjalan, relasi tidak dimuat otomatis, dan flushQueryLog dipanggil sebelum masing-masing get().",
+      "questions": [
+        {
+          "prompt": "Mengapa tiga objek dengan penulis sama bisa memicu tiga query penulis?",
+          "correct": "Relasi dimuat terpisah per objek",
+          "wrong": "Setiap penulis punya tiga akun",
+          "why": "Tanpa eager loading, setiap objek Post membaca relasinya ketika diakses.",
+          "input": false
+        },
+        {
+          "prompt": "Berapa total query pada percobaan kedua dengan satu relasi?",
+          "correct": "2",
+          "wrong": "4",
+          "why": "Ada satu query berita dan satu query gabungan untuk penulis.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 14",
+          "https://www.youtube.com/watch?v=K2p6Mtz5P20"
+        ],
+        [
+          "Laravel 13 • Eloquent Relationships",
+          "https://laravel.com/docs/13.x/eloquent-relationships"
+        ]
+      ]
+    },
+    {
+      "id": "M4.3",
+      "alias": "WEB-15",
+      "title": "Kartu untuk nakhoda",
+      "topic": "Desain ulang daftar berita",
+      "practice": "Susun kartu berita dengan judul, kategori dan penulis. Uji keterbacaan pada layar sempit.",
+      "requires": "M4.2",
+      "minutes": 30,
+      "goal": "Tampilkan judul, kategori dan penulis dalam kartu yang nyaman dibaca.",
+      "lesson": "Di layar sempit, awak sulit membedakan judul dan identitas pengirim. Gunakan satu artikel untuk tiap berita, judul yang menonjol dan satu baris metadata. CSS sederhana cukup untuk latihan ini.",
+      "guide": [
+        [
+          "Siapkan data",
+          "Ambil hanya laporan bertanda [Nara]. Muat user dan category bersama agar masing-masing relasi cukup diambil sekali. Urutkan berdasarkan id supaya posisi tidak berubah saat halaman dimuat ulang."
+        ],
+        [
+          "Atur hierarki",
+          "h1 menyatakan nama daftar, sedangkan h2 memperkenalkan tiap artikel. Tag small memisahkan metadata. Nilai dari database tetap dicetak dengan escaping."
+        ],
+        [
+          "Uji ruang sempit",
+          "Batas lebar menggunakan rem mengikuti ukuran teks dasar. Margin auto memusatkan kolom. Perkecil browser dan pastikan judul panjang berpindah baris serta urutan baca jelas."
+        ]
+      ],
+      "commands": [
+        [
+          "with(['user', 'category'])",
+          "Minta dua relasi sekaligus."
+        ],
+        [
+          "overflow-wrap: anywhere",
+          "Izinkan teks sangat panjang dibungkus ke baris baru."
+        ]
+      ],
+      "lab": "Ganti rute /kabar dengan bagian 1 dan seluruh kabar.blade.php dengan bagian 2. Sisipkan bagian 3 tepat sebelum </head> di components/layout.blade.php. Buka /kabar di dua ukuran layar.",
+      "example": "Route::get('/kabar', fn () => view('kabar', [\n    'posts' => \\App\\Models\\Post::with(['user', 'category'])\n        ->where('title', 'like', '%[Nara]%')\n        ->orderBy('id')->get(),\n]));\n\n<x-layout>\n  <h1>Laporan pelabuhan</h1>\n  @forelse ($posts as $post)\n    <article>\n      <h2>{{ $post->title }}</h2>\n      <small>{{ $post->category?->name ?? 'Umum' }}\n        • {{ $post->user?->name ?? 'Redaksi' }}</small>\n    </article>\n  @empty\n    <p>Tidak ada laporan.</p>\n  @endforelse\n</x-layout>\n\n<style>\n  body { max-width: 38rem; margin: auto; padding: 1rem;\n         font: 1rem/1.5 system-ui; color: #143451; }\n  article { padding: 1rem; margin: 1rem 0;\n            background: #edf7fb; overflow-wrap: anywhere; }\n  h2 { margin: 0; }\n  small { color: #37546a; }\n</style>",
+      "verify": "Ada 12 kartu. Setiap kartu menampilkan Cuaca dan Nila. Judul lama tanpa tanda [Nara] tidak masuk ke daftar.",
+      "diagnose": "Jika artikel muncul tetapi CSS tidak berlaku, periksa apakah kabar.blade.php masih dibungkus x-layout. Jika nama menjadi Redaksi, periksa nilai user_id dari seeder.",
+      "questions": [
+        {
+          "prompt": "Apa elemen yang menandai satu berita lengkap?",
+          "correct": "article",
+          "wrong": "small",
+          "why": "Elemen article mengelompokkan judul dan metadata satu berita.",
+          "input": false
+        },
+        {
+          "prompt": "Berapa jenis relasi yang dimuat oleh with pada rute ini?",
+          "correct": "2",
+          "wrong": "12",
+          "why": "Dua nama relasi diberikan, yaitu user dan category.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 15",
+          "https://www.youtube.com/watch?v=uVRN9DzUAU8"
+        ],
+        [
+          "Laravel 13 • Blade",
+          "https://laravel.com/docs/13.x/blade"
+        ]
+      ]
+    },
+    {
+      "id": "D4",
+      "alias": "WEB-16",
+      "title": "Pencarian angin",
+      "topic": "Pencarian dengan query string",
+      "practice": "Hubungkan formulir GET ke filter judul. Coba kata yang cocok, kata yang tidak ada dan pencarian kosong.",
+      "requires": "M4.3",
+      "minutes": 30,
+      "goal": "Saring laporan berdasarkan kata pada judul.",
+      "lesson": "Seorang nakhoda ingin membagikan hasil pencarian kepada awak. Form GET menaruh kata yang dicari pada URL. Saat alamat yang sama dibuka lagi, server bisa menjalankan pencarian yang sama.",
+      "guide": [
+        [
+          "Ikuti nilai q",
+          "Kolom bernama q menghasilkan alamat seperti /kabar?q=Angin. request()->string mengambil nilai sebagai Stringable. trim membuang spasi tepi dan cast string menghasilkan teks biasa."
+        ],
+        [
+          "Susun query sebelum get",
+          "Kondisi pertama mempertahankan batas data latihan. Jika q terisi, where kedua mempersempit hasil. Nilai diteruskan sebagai parameter oleh query builder. Pada LIKE, % berarti rangkaian karakter dan _ berarti satu karakter."
+        ],
+        [
+          "Pertahankan kata kunci",
+          "compact membuat array dengan kunci sesuai nama variabel. Kirim posts dan q ke Blade, lalu tampilkan ulang q pada atribut value agar pengguna dapat menyuntingnya."
+        ]
+      ],
+      "commands": [
+        [
+          "method=\"get\"",
+          "Kirim isian sebagai query string."
+        ],
+        [
+          "->where('title', 'like', ...)",
+          "Filter pada kolom title sebelum hasil diambil."
+        ]
+      ],
+      "lab": "Ganti rute /kabar dengan bagian 1. Sisipkan bagian 2 setelah h1 di kabar.blade.php. Coba cari Angin, lalu Karang. Kosongkan isian dan kirim lagi.",
+      "example": "Route::get('/kabar', function () {\n    $q = (string) request()->string('q')->trim();\n    $query = \\App\\Models\\Post::with(['user', 'category'])\n        ->where('title', 'like', '%[Nara]%');\n    if ($q !== '') {\n        $query->where('title', 'like', \"%{$q}%\");\n    }\n    $posts = $query->orderBy('id')->get();\n    return view('kabar', compact('posts', 'q'));\n});\n\n<form method=\"get\" action=\"/kabar\">\n  <label>Cari judul\n    <input name=\"q\" value=\"{{ $q }}\">\n  </label>\n  <button>Cari</button>\n</form>",
+      "verify": "Angin menghasilkan 6 kartu, Karang menampilkan pesan kosong, dan isian kosong mengembalikan 12 laporan.",
+      "diagnose": "Jika semua judul selalu muncul, cocokkan name=\"q\" dengan nama parameter yang dibaca dan pastikan get() dipanggil setelah filter ditambahkan.",
+      "questions": [
+        {
+          "prompt": "Apa yang tampak saat mencari Karang?",
+          "correct": "Pesan tidak ada laporan",
+          "wrong": "Semua laporan",
+          "why": "Judul dari seeder hanya berawalan Angin atau Ombak.",
+          "input": false
+        },
+        {
+          "prompt": "Di mana nama kolom pencarian ditetapkan untuk URL?",
+          "correct": "Atribut name pada input",
+          "wrong": "Teks tombol",
+          "why": "Browser menggunakan name sebagai kunci query string.",
+          "input": false
+        },
+        {
+          "prompt": "Mengapa ada % di kedua sisi kata?",
+          "correct": "Agar cocok juga di tengah judul",
+          "wrong": "Agar hanya cocok dengan awal judul",
+          "why": "Wildcard mengizinkan karakter sebelum dan setelah kata.",
+          "input": false
+        },
+        {
+          "prompt": "Berapa kartu yang cocok dengan Angin sebelum pagination?",
+          "correct": "6",
+          "wrong": "12",
+          "why": "Enam judul dari seeder mengandung kata Angin.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 16",
+          "https://www.youtube.com/watch?v=8hhaAsRFAJs"
+        ],
+        [
+          "Laravel 13 • Queries",
+          "https://laravel.com/docs/13.x/queries"
+        ]
+      ]
+    },
+    {
+      "id": "B4",
+      "alias": "WEB-17",
+      "title": "Halaman yang hilang",
+      "topic": "Pagination dan filter",
+      "practice": "Bagi hasil pencarian menjadi beberapa halaman. Periksa apakah alamat halaman kedua masih membawa kata kunci.",
+      "requires": "D4",
+      "minutes": 30,
+      "goal": "Pertahankan pencarian saat berpindah halaman.",
+      "lesson": "Hasil pencarian Angin terlihat benar di halaman pertama. Saat nakhoda membuka halaman berikut, berita Ombak ikut muncul. Setiap klik membuat permintaan baru. Periksa parameter pada tautannya.",
+      "guide": [
+        [
+          "Potong hasil di server",
+          "paginate(4) mengambil hingga empat baris per halaman dan menghitung jumlah hasil untuk navigasi. Pertahankan orderBy pada id unik supaya urutan antarhalaman konsisten."
+        ],
+        [
+          "Bawa filter",
+          "Halaman kedua perlu page=2 dan q=Angin. withQueryString() menambahkan parameter query yang ada ke tautan pagination. Form GET tetap menuju /kabar sehingga pencarian baru dimulai dari halaman pertama."
+        ],
+        [
+          "Periksa batas",
+          "Gunakan previousPageUrl() dan nextPageUrl() untuk navigasi sederhana tanpa pustaka CSS tambahan. Di ujung daftar, salah satunya bernilai null. links() juga tersedia untuk merender navigasi bawaan Laravel."
+        ]
+      ],
+      "commands": [
+        [
+          "paginate(4)",
+          "Buat paginator dengan maksimal empat hasil per halaman."
+        ],
+        [
+          "withQueryString()",
+          "Sertakan parameter pencarian dalam tautan."
+        ],
+        [
+          "$posts->lastPage()",
+          "Baca nomor halaman terakhir."
+        ]
+      ],
+      "lab": "Di dalam rute pencarian, ganti hanya baris $posts = ... dengan bagian 1. Tempel bagian 2 sesudah @endforelse, sebelum </x-layout>. Cari Angin dan buka Berikutnya. Coba tanpa withQueryString() untuk melihat masalah, lalu pasang kembali.",
+      "example": "$posts = $query->orderBy('id')->paginate(4)->withQueryString();\n\n<nav aria-label=\"Halaman laporan\">\n  @if ($posts->previousPageUrl())\n    <a href=\"{{ $posts->previousPageUrl() }}\">Sebelumnya</a>\n  @endif\n  {{ $posts->currentPage() }} / {{ $posts->lastPage() }}\n  @if ($posts->nextPageUrl())\n    <a href=\"{{ $posts->nextPageUrl() }}\">Berikutnya</a>\n  @endif\n</nav>",
+      "verify": "Untuk Angin, halaman pertama berisi empat laporan. Halaman kedua berisi dua laporan Angin, menampilkan 2 / 2 dan tidak punya tautan Berikutnya. URL masih memuat q=Angin serta page=2.",
+      "diagnose": "Jika Ombak ikut tampil, cek parameter q pada tautan. Jika metode nextPageUrl tidak ada, pastikan hasil query berasal dari paginate(), bukan get(). Jika pencarian baru kosong, cek bahwa form tidak ikut mengirim page lama.",
+      "questions": [
+        {
+          "prompt": "Halaman kedua memuat Ombak setelah pencarian Angin. Apa yang hilang dari URL?",
+          "correct": "q=Angin",
+          "wrong": "page=2",
+          "why": "Tanpa q, permintaan baru memuat seluruh data latihan.",
+          "input": false
+        },
+        {
+          "prompt": "Bagaimana memperbaiki tautan yang dibuat paginator?",
+          "correct": "Tambahkan withQueryString()",
+          "wrong": "Buang orderBy",
+          "why": "Paginator perlu membawa filter pencarian ke permintaan berikutnya.",
+          "input": false
+        },
+        {
+          "prompt": "Apa tanda bahwa halaman terakhir sudah tercapai?",
+          "correct": "nextPageUrl() bernilai null",
+          "wrong": "currentPage() bernilai nol",
+          "why": "Tidak ada halaman berikutnya saat halaman aktif mencapai batas akhir.",
+          "input": false
+        },
+        {
+          "prompt": "Dari enam laporan Angin dengan batas empat per halaman, berapa kartu pada halaman kedua?",
+          "correct": "2",
+          "wrong": "4",
+          "why": "Empat laporan muncul di halaman pertama dan dua sisanya di halaman terakhir.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 17",
+          "https://www.youtube.com/watch?v=HP3CdxX9oak"
+        ],
+        [
+          "Laravel 13 • Pagination",
+          "https://laravel.com/docs/13.x/pagination"
+        ]
+      ]
+    }
+  ]
+}

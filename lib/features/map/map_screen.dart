@@ -9,6 +9,7 @@ import '../../core/widgets/logo.dart';
 import '../campaign/campaign_controller.dart';
 import '../journal/journal_screen.dart';
 import '../journal/portfolio_screen.dart';
+import 'path_picker.dart';
 import 'profile.dart';
 import 'study_map.dart';
 
@@ -65,6 +66,21 @@ class _MapState extends State<MapScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              PathPicker(
+                g.path,
+                onChanged: g.busy
+                    ? null
+                    : (path) async {
+                        final ok = await g.note('profile', {'path': path.name});
+                        if (context.mounted && !ok) {
+                          feedbackText(
+                            context,
+                            'Gagal mengganti jalur. Coba lagi.',
+                          );
+                        }
+                      },
+              ),
+              gap,
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
                 spacing: 12,
@@ -72,14 +88,14 @@ class _MapState extends State<MapScreen> {
                 children: [
                   Text('LV ${g.level}   /   ${g.xp} XP', style: tagStyle),
                   Text(
-                    '${g.lights} / 8 SUAR',
+                    '${g.lights} / ${g.chapters.length} SUAR',
                     style: tagStyle.copyWith(color: mint),
                   ),
                 ],
               ),
               tiny,
               LinearProgressIndicator(
-                value: g.lights / 8,
+                value: g.lights / g.chapters.length,
                 backgroundColor: line,
                 color: mint,
                 minHeight: 4,
@@ -107,7 +123,7 @@ class _MapState extends State<MapScreen> {
                   '${g.attempts(q) > 0 ? "Lanjutkan" : "Mulai"} • ${q.title}',
                   () => enter(context, g, c, q),
                 )
-              else if (lit && index == 7)
+              else if (lit && index == g.chapters.length - 1)
                 QuestButton(
                   'Ujian guild junior',
                   () => visit(context, PortfolioScreen(g)),

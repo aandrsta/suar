@@ -14,6 +14,15 @@ class ReadingLinks extends StatelessWidget {
   );
 }
 
+class WebReading extends StatelessWidget {
+  const WebReading({super.key});
+  @override
+  Widget build(BuildContext context) => const _Link((
+    'Playlist WPU • Tutorial Laravel 11',
+    'https://www.youtube.com/playlist?list=PLFIM0718LjIW1Xb7cVj7LdAr32ATDQMdr',
+  ));
+}
+
 class MoreReading extends StatelessWidget {
   const MoreReading({super.key});
   @override

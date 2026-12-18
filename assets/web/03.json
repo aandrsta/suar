@@ -1,0 +1,304 @@
+{
+  "version": 2,
+  "place": "Rumah Penulis",
+  "topic": "Eloquent, factory & relasi",
+  "story": "Dua berita berjudul sama masuk bersamaan. Siapa yang menulisnya, dan mana yang harus dibaca nakhoda?",
+  "ending": "Setiap berita kini punya tempat untuk nama penulis dan kategori. Besok, arsip dari empat pulau tiba sekaligus.",
+  "source": "Web Programming UNPAS • Tutorial Laravel 11",
+  "tools": "PHP 8.3–8.5, Composer 2, PDO SQLite, editor dan browser.",
+  "setup": "Lanjutkan di folder kabar-nara. Jalankan php artisan serve di terminal terpisah untuk membuka situs lokal.",
+  "quests": [
+    {
+      "id": "M3.1",
+      "alias": "WEB-9",
+      "title": "Tinta permanen",
+      "topic": "Eloquent ORM dan model Post",
+      "practice": "Simpan berita di Tinker, keluar dari sesi, lalu periksa apakah berita masih tampil di browser.",
+      "requires": "B2",
+      "minutes": 25,
+      "goal": "Simpan satu berita dengan Eloquent dan baca kembali lewat /kabar.",
+      "lesson": "Eloquent memetakan objek PHP ke baris tabel. Membuat objek Post baru hanya menyiapkan data dalam memori. Setelah save(), permintaan lain dapat mengambilnya dari database.",
+      "guide": [
+        [
+          "Masuk ke Tinker",
+          "Jalankan php artisan tinker dari akar proyek untuk mencoba PHP di dalam aplikasi. Ketik pernyataan satu per satu tanpa tag pembuka PHP. Gunakan exit untuk kembali ke terminal."
+        ],
+        [
+          "Tulis satu baris",
+          "new membuat objek. Operator -> mengakses atribut atau memanggil metode objek itu. Pada objek baru, save() mengirim INSERT. primary key id kemudian terisi."
+        ],
+        [
+          "Ambil kumpulan berita",
+          "Post::orderBy('id') menyusun query. get() menjalankannya dan mengembalikan koleksi. Model Eloquent juga mendukung akses seperti array sehingga $post['title'] pada view lama tetap berfungsi."
+        ]
+      ],
+      "commands": [
+        [
+          "php artisan tinker",
+          "Buka konsol aplikasi."
+        ],
+        [
+          "$post->save();",
+          "Simpan perubahan model."
+        ],
+        [
+          "Post::count();",
+          "Hitung baris dengan query agregat."
+        ]
+      ],
+      "lab": "Jalankan bagian 1 di terminal. Di Tinker, jalankan bagian 2 baris demi baris sekali saja, lalu ketik exit. Ganti rute /kabar dengan bagian 3. Buka kembali halaman.",
+      "example": "php artisan tinker\n\n$post = new \\App\\Models\\Post();\n$post->title = 'Lampu timur';\n$post->save();\n\\App\\Models\\Post::count();\n\nRoute::get('/kabar', fn () => view('kabar', [\n    'posts' => \\App\\Models\\Post::orderBy('id')->get(),\n]));",
+      "verify": "Pada tabel awal yang kosong, count() menghasilkan 1. Browser menampilkan Lampu timur, termasuk setelah keluar dari Tinker.",
+      "diagnose": "Jika daftar lama masih tampil, cari rute /kabar ganda atau pemanggilan Bulletin. Jika tabel hilang, cek koneksi pada .env dan status migration.",
+      "questions": [
+        {
+          "prompt": "Operasi mana yang menulis objek baru ke tabel?",
+          "correct": "$post->save()",
+          "wrong": "new Post()",
+          "why": "Konstruktor membuat objek di memori. save() menyimpannya.",
+          "input": false
+        },
+        {
+          "prompt": "Dari tabel kosong, berapa hasil count() setelah satu penyimpanan?",
+          "correct": "1",
+          "wrong": "0",
+          "why": "Satu objek baru sudah menjadi satu baris permanen.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 9",
+          "https://www.youtube.com/watch?v=dW3-33iMYkk"
+        ],
+        [
+          "Laravel 13 • Eloquent",
+          "https://laravel.com/docs/13.x/eloquent"
+        ]
+      ]
+    },
+    {
+      "id": "M3.2",
+      "alias": "WEB-10",
+      "title": "Mesin berita",
+      "topic": "Model factory dan data latihan",
+      "practice": "Buat judul acak dengan factory. Bandingkan jumlah baris setelah make() dan create().",
+      "requires": "M3.1",
+      "minutes": 25,
+      "goal": "Bandingkan data sementara dengan baris yang benar-benar tersimpan.",
+      "lesson": "Nila ingin melihat daftar panjang sebelum meminta penulis mengisi berita asli. Factory memberi aturan untuk membuat contoh dengan bentuk yang sama seperti data sungguhan.",
+      "guide": [
+        [
+          "Pasang factory",
+          "HasFactory adalah trait, kumpulan perilaku yang bisa dipakai kelas. Di dalam kelas Post, use dengan nama lengkap trait menambahkan metode factory()."
+        ],
+        [
+          "Definisikan contoh",
+          "definition() mengembalikan array atribut. fake()->sentence(3) menghasilkan judul acak. Jumlah kata bisa bervariasi, jadi cek jumlah berita, jangan cocokkan kalimatnya."
+        ],
+        [
+          "Bedakan dua hitungan",
+          "make() menghasilkan model dalam memori. create() menyimpan model. count(3) pada factory menentukan banyak contoh, sedangkan Post::count() menghitung baris tabel."
+        ]
+      ],
+      "commands": [
+        [
+          "Post::factory()->count(3)->make()",
+          "Siapkan tiga objek di memori."
+        ],
+        [
+          "Post::factory()->count(3)->create()",
+          "Buat dan simpan tiga objek."
+        ]
+      ],
+      "lab": "Jalankan bagian 1 di terminal. Tambahkan bagian 2 di dalam kelas Post pada app/Models/Post.php. Ganti isi metode definition() di database/factories/PostFactory.php dengan bagian 3. Buka Tinker baru dan coba bagian 4 per baris.",
+      "example": "php artisan make:factory PostFactory --model=Post\n\nuse \\Illuminate\\Database\\Eloquent\\Factories\\HasFactory;\n\nreturn ['title' => fake()->sentence(3)];\n\n$awal = \\App\\Models\\Post::count();\n\\App\\Models\\Post::factory()->count(3)->make();\n\\App\\Models\\Post::count() - $awal;\n\\App\\Models\\Post::factory()->count(3)->create();\n\\App\\Models\\Post::count() - $awal;",
+      "verify": "Selisih pertama 0 dan selisih kedua 3. Refresh /kabar untuk melihat tiga judul baru. Keluar dari Tinker.",
+      "diagnose": "Jika factory() tidak ada, cek posisi use di dalam kelas, lalu buka ulang Tinker. Jika title kosong, cek return dari definition().",
+      "questions": [
+        {
+          "prompt": "Untuk pratinjau tanpa menambah baris, mana yang dipakai?",
+          "correct": "make()",
+          "wrong": "create()",
+          "why": "make() hanya menyiapkan objek Post pada contoh ini.",
+          "input": false
+        },
+        {
+          "prompt": "Berapa selisih jumlah baris akhir dibanding $awal?",
+          "correct": "3",
+          "wrong": "6",
+          "why": "Hanya tiga hasil create() yang ditulis ke tabel.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 10",
+          "https://www.youtube.com/watch?v=1wWXyO4iuBA"
+        ],
+        [
+          "Laravel 13 • Eloquent Factories",
+          "https://laravel.com/docs/13.x/eloquent-factories"
+        ]
+      ]
+    },
+    {
+      "id": "D3",
+      "alias": "WEB-11",
+      "title": "Tanda tangan",
+      "topic": "Relasi one-to-many",
+      "practice": "Tautkan satu berita ke pengguna baru. Telusuri hubungan dari sisi penulis dan dari sisi berita.",
+      "requires": "M3.2",
+      "minutes": 35,
+      "goal": "Hubungkan satu penulis ke banyak berita dan baca relasi dari kedua arah.",
+      "lesson": "Nama penulis bisa berubah. Menyimpan nama itu di setiap berita membuat koreksi sulit. Simpan identitas penulis sekali di users, lalu rujuk id miliknya lewat user_id di posts.",
+      "guide": [
+        [
+          "Tambahkan kunci asing",
+          "Kolom user_id menunjuk users.id. nullable mengizinkan berita lama belum memiliki penulis. constrained() memakai nama kolom untuk menentukan tabel tujuan."
+        ],
+        [
+          "Baca dua arah",
+          "Post belongsTo User karena kunci asing ada di posts. User hasMany Post karena beberapa berita dapat merujuk pengguna yang sama. Nama metode user mengikuti konvensi user_id."
+        ],
+        [
+          "Pilih properti atau metode",
+          "Saat $post->user dipanggil, Eloquent memberi objek penulis atau null. $user->posts() menghasilkan relasi yang bisa diberi kondisi dan dihitung langsung di database."
+        ]
+      ],
+      "commands": [
+        [
+          "php artisan migrate",
+          "Tambahkan kolom baru lewat migration."
+        ],
+        [
+          "$post->user?->name",
+          "Ambil nama, atau null jika penulis belum ada."
+        ]
+      ],
+      "lab": "Jalankan bagian 1. Di migration baru, isi callback Schema::table dalam up() dengan bagian 2. Pada down(), isi callback dengan $table->dropConstrainedForeignId('user_id'); lalu jalankan php artisan migrate. Letakkan bagian 3 di dalam kelas Post dan bagian 4 di dalam User. Jalankan bagian 5 di Tinker baru lalu exit.",
+      "example": "php artisan make:migration add_user_id_to_posts_table --table=posts\n\n$table->foreignId('user_id')->nullable()->constrained();\n\npublic function user()\n{\n    return $this->belongsTo(User::class);\n}\n\npublic function posts()\n{\n    return $this->hasMany(Post::class);\n}\n\n$u = \\App\\Models\\User::factory()->create();\n$p = \\App\\Models\\Post::firstOrFail();\n$p->user()->associate($u);\n$p->save();\n$p->fresh()->user->name;\n$u->posts()->count();",
+      "verify": "Nama yang dibaca sama dengan nama pengguna baru. Pengguna tersebut memiliki tepat satu berita setelah latihan.",
+      "diagnose": "Jika user_id tidak dikenal, cek migrate:status. Jika user bernilai null, pastikan associate diikuti save dan baca ulang objek lewat fresh().",
+      "questions": [
+        {
+          "prompt": "Bagaimana nasib berita lama setelah kolom nullable ditambah?",
+          "correct": "Boleh tanpa penulis",
+          "wrong": "Otomatis memakai penulis pertama",
+          "why": "Kolom baru dapat bernilai null.",
+          "input": false
+        },
+        {
+          "prompt": "Relasi apa yang ditulis di Post?",
+          "correct": "belongsTo(User::class)",
+          "wrong": "hasMany(User::class)",
+          "why": "Satu berita merujuk satu pengguna lewat user_id.",
+          "input": false
+        },
+        {
+          "prompt": "Apa arti $u->posts()->count()?",
+          "correct": "Jumlah berita pengguna itu",
+          "wrong": "Jumlah seluruh pengguna",
+          "why": "Relasi membatasi perhitungan ke pemilik terkait.",
+          "input": false
+        },
+        {
+          "prompt": "Ketik nama kolom penghubung ke penulis di posts.",
+          "correct": "user_id",
+          "wrong": "post_id",
+          "why": "Nama relasi user dan kunci id membentuk user_id.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 11",
+          "https://www.youtube.com/watch?v=S2eh1VnHu40"
+        ],
+        [
+          "Laravel 13 • Eloquent Relationships",
+          "https://laravel.com/docs/13.x/eloquent-relationships"
+        ]
+      ]
+    },
+    {
+      "id": "B3",
+      "alias": "WEB-12",
+      "title": "Rak tanpa label",
+      "topic": "Kategori berita",
+      "practice": "Tambahkan kategori pada skema dan tangani berita lama yang belum disortir.",
+      "requires": "D3",
+      "minutes": 35,
+      "goal": "Tambahkan kategori tanpa menghilangkan berita lama.",
+      "lesson": "Berita cuaca perlu mudah dikenali oleh awak kapal. Kita pakai pola relasi yang sama untuk kategori. Kali ini sebagian arsip belum disortir, jadi tampilan juga harus menangani kategori kosong.",
+      "guide": [
+        [
+          "Buat tabel tujuan dulu",
+          "Category memakai tabel categories. Setiap baris menyimpan name. Jalankan migration tabel ini sebelum menambahkan category_id agar tabel tujuan sudah tersedia."
+        ],
+        [
+          "Hubungkan dari Post",
+          "Metode category() memakai belongsTo. Nama category mengarahkan Eloquent ke kolom category_id. Beberapa berita boleh merujuk kategori yang sama."
+        ],
+        [
+          "Antisipasi null",
+          "Operator ?-> berhenti dengan null ketika relasi kosong. Operator ?? memasok label pengganti. Pengunjung tetap dapat membaca judul meskipun belum ada kategori."
+        ]
+      ],
+      "commands": [
+        [
+          "php artisan make:model Category -m",
+          "Buat model dan migration kategori."
+        ],
+        [
+          "$post->category?->name ?? 'Umum'",
+          "Pakai label Umum bila kategori belum tersedia."
+        ]
+      ],
+      "lab": "Jalankan bagian 1 dan sisipkan bagian 2 setelah id di migration categories. Jalankan bagian 3. Seperti lab penulis, bagian 4 masuk ke callback up() migration baru, tulis $table->dropConstrainedForeignId('category_id'); di callback down(). Jalankan php artisan migrate lagi. Tambahkan bagian 5 di kelas Post. Ganti li judul pada kabar.blade.php dengan bagian 6.",
+      "example": "php artisan make:model Category -m\n\n$table->string('name')->unique();\n\nphp artisan migrate\nphp artisan make:migration add_category_id_to_posts_table --table=posts\n\n$table->foreignId('category_id')->nullable()->constrained();\n\npublic function category()\n{\n    return $this->belongsTo(Category::class);\n}\n\n<li>{{ $post->title }} • {{ $post->category?->name ?? 'Umum' }}</li>",
+      "verify": "Setiap berita lama masih terlihat di /kabar dan memakai label Umum. Tabel categories masih kosong.",
+      "diagnose": "Jika ada pesan membaca name dari null, cek posisi ? sebelum panah kedua. Jika muncul tabel category tidak ditemukan, gunakan model Category tanpa mengubah konvensi nama tabelnya.",
+      "questions": [
+        {
+          "prompt": "Mengapa akses langsung ke name bisa gagal?",
+          "correct": "Kategori berita lama masih null",
+          "wrong": "Judul berita terlalu pendek",
+          "why": "Belum ada kategori yang ditautkan ke berita lama.",
+          "input": false
+        },
+        {
+          "prompt": "Apa yang menjaga tampilan saat kategori kosong?",
+          "correct": "?-> dan ??",
+          "wrong": "Menetapkan id acak",
+          "why": "Akses aman menghasilkan null dan fallback menyediakan teks.",
+          "input": false
+        },
+        {
+          "prompt": "Apakah label Umum membuat baris kategori baru?",
+          "correct": "Tidak",
+          "wrong": "Ya",
+          "why": "Blade hanya menampilkan teks pengganti.",
+          "input": false
+        },
+        {
+          "prompt": "Ketik label untuk berita tanpa kategori sesuai contoh.",
+          "correct": "Umum",
+          "wrong": "Cuaca",
+          "why": "Nilai di kanan ?? dipakai saat nama tidak tersedia.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "WPU • Laravel 11, video 12",
+          "https://www.youtube.com/watch?v=jineNX34OYE"
+        ],
+        [
+          "Laravel 13 • Eloquent Relationships",
+          "https://laravel.com/docs/13.x/eloquent-relationships"
+        ]
+      ]
+    }
+  ]
+}
