@@ -67,8 +67,8 @@ jobs:
           cache: true
       - name: Build universal APK
         run: |
-          flutter pub get
-          flutter build apk --release --no-pub --build-name="${TAG#v}" --build-number="$BUILD"
+          # Let Flutter regenerate the Android plugin list without dev dependencies.
+          flutter build apk --release --build-name="${TAG#v}" --build-number="$BUILD"
       - name: Sign and verify APK
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}

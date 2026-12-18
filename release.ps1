@@ -15,6 +15,32 @@ function Invoke-SuarGit {
     if ($LASTEXITCODE -ne 0) { throw "Git gagal: git $args" }
 }
 
+function Invoke-PreflightCheck {
+    Write-Host '[Pre-flight] Memeriksa versi, format, analisis, dan test...' -ForegroundColor Cyan
+    node --test scripts/release.test.mjs
+    if ($LASTEXITCODE -ne 0) { throw 'Test versi rilis gagal.' }
+    flutter pub get
+    if ($LASTEXITCODE -ne 0) { throw 'flutter pub get gagal.' }
+    dart format --output=none --set-exit-if-changed lib test integration_test
+    if ($LASTEXITCODE -ne 0) { throw 'Periksa format kode Dart.' }
+    flutter analyze --fatal-infos --fatal-warnings
+    if ($LASTEXITCODE -ne 0) { throw 'flutter analyze gagal.' }
+    flutter test
+    if ($LASTEXITCODE -ne 0) { throw 'flutter test gagal.' }
+    Write-Host '[Pre-flight] Semua pemeriksaan lulus.' -ForegroundColor Green
+}
+
+function Invoke-OptionalCommit {
+    $changes = Invoke-SuarGit status --short
+    if (!$changes) { return }
+    $changes | Out-Host
+    $message = Read-Host 'Pesan commit untuk semua perubahan (Enter untuk push commit yang sudah ada saja)'
+    if (![string]::IsNullOrWhiteSpace($message)) {
+        Invoke-SuarGit add --all
+        Invoke-SuarGit commit -m $message
+    }
+}
+
 Push-Location -LiteralPath $PSScriptRoot
 try {
     if ($SetupSigning -or $UploadSigning) {
@@ -25,11 +51,44 @@ try {
         return
     }
 
+    $interactive = !$DryRun -and !$Yes -and !$PSBoundParameters.ContainsKey('Bump')
+    if ($interactive) {
+        Write-Host '=== SUAR RELEASE & CI/CD LAUNCHER ===' -ForegroundColor Cyan
+        Write-Host '[1] Verifikasi lokal + push branch untuk CI'
+        Write-Host '[2] Verifikasi lokal + build APK release lokal (tanpa push)'
+        Write-Host '[3] Verifikasi lokal + rilis APK melalui GitHub Actions'
+        switch ((Read-Host 'Pilih aksi (1/2/3)').Trim()) {
+            '1' {
+                $branch = Invoke-SuarGit branch --show-current
+                if (!$branch) { throw 'Pilih branch sebelum push.' }
+                Invoke-PreflightCheck
+                Invoke-OptionalCommit
+                Invoke-SuarGit push -u origin "HEAD:refs/heads/$branch"
+                Write-Host "Branch $branch terkirim. Pantau CI di GitHub Actions."
+                return
+            }
+            '2' {
+                Invoke-PreflightCheck
+                flutter build apk --release
+                if ($LASTEXITCODE -ne 0) { throw 'Build APK release gagal.' }
+                Write-Host 'APK lokal (debug key): build/app/outputs/flutter-apk/app-release.apk'
+                return
+            }
+            '3' {
+                Get-Content pubspec.yaml | Select-String '^version:' | Out-Host
+                $choice = (Read-Host 'Kenaikan versi (major/minor/patch, Enter = patch)').Trim()
+                if ($choice) { $Bump = $choice }
+            }
+            default { throw 'Pilihan tidak valid.' }
+        }
+    }
+
     if ((Invoke-SuarGit branch --show-current) -ne 'main') {
         throw 'Jalankan rilis dari branch main.'
     }
 
     if (!$DryRun) {
+        Invoke-PreflightCheck
         Invoke-SuarGit fetch origin main --tags
         Invoke-SuarGit merge-base --is-ancestor FETCH_HEAD HEAD
     }
@@ -49,7 +108,7 @@ try {
         Write-Host 'Pratinjau memakai tag lokal. Tidak ada perubahan atau push.'
         return
     }
-    if ($changes -and !$Yes -and (Read-Host 'Sertakan semua perubahan dan rilis? [y/N]') -ne 'y') {
+    if (($interactive -or $changes) -and !$Yes -and (Read-Host 'Sertakan semua perubahan dan rilis? [y/N]') -ne 'y') {
         Write-Host 'Rilis dibatalkan.'
         return
     }
