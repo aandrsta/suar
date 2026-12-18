@@ -95,13 +95,56 @@ with an Android device or emulator connected, run `flutter test integration_test
 
 ### publishing a release
 
-1. push your changes to `main` and open [Release Suar](https://github.com/aandrsta/suar/actions/workflows/release.yml).
-2. select **Run workflow**, choose `main`, and write your own release description in Markdown.
-3. run the workflow. after the checks pass, GitHub publishes the release and tags the exact commit that passed. attach your own APK by editing the release.
+from `main`, use PowerShell, Git and Node.js 20+ with push access to `origin`. configure Android signing once using the instructions below.
 
-the first tag comes from `pubspec.yaml` (`1.0.0+1` becomes `v1.0.0`). future releases increment the highest stable patch tag unless the app version is higher. after `v1.0.0`, the next tag is `v1.0.1`, or `v1.1.0` if you set `version: 1.1.0+2` first. the workflow leaves the Android version and build number unchanged. bump both before building an APK to match the release.
+```powershell
+pwsh ./release.ps1
+```
 
-ordinary pushes run tests only. an empty description, an already tagged commit, or a change to `main` during verification stops publication. to correct the notes, edit the existing release.
+the default is a patch release. the script fetches tags, checks that local `main` includes the remote branch, and shows any uncommitted files. confirming includes **all** tracked changes and unignored files. it updates the version and Android build number in `pubspec.yaml`, commits the changes and pushes the branch and its new annotated tag together.
+
+| command | result |
+| --- | --- |
+| `pwsh ./release.ps1 -DryRun` | preview using local tags without editing files or pushing |
+| `pwsh ./release.ps1 -Bump minor` | release the next minor version |
+| `pwsh ./release.ps1 -Bump major` | release the next major version |
+| `pwsh ./release.ps1 -Yes` | include pending changes without prompting |
+
+if the app version is already ahead of the highest stable tag, the default uses that version. when updating it by hand, also increase the Android build number. in Windows PowerShell you can run `.\release.ps1` directly.
+
+[Release Suar](https://github.com/aandrsta/suar/actions/workflows/release.yml) verifies the tag and commit, runs CI, builds a universal APK, signs it with the configured key, and verifies its signature. only then does it publish the APK and SHA-256 checksum with [automatically generated release notes](https://cli.github.com/manual/gh_release_create). a successful push starts the workflow. check Actions for the final result. if signing fails, fix the secrets and rerun the jobs for that tag while it is still at the tip of `main`.
+
+ordinary branch pushes only run CI. the manual **Run workflow** option on an untagged `main` commit also accepts custom Markdown. it calculates the next version and passes it to Flutter without rewriting the branch.
+
+#### one-time Android signing
+
+**updating a distributed APK?** reuse its original keystore and alias to preserve [Android update compatibility](https://developer.android.com/studio/publish/app-signing). set these repository secrets under **Settings → Secrets and variables → Actions**.
+
+| secret | value |
+| --- | --- |
+| `KEYSTORE_BASE64` | base64 of the original keystore, without line breaks |
+| `KEYSTORE_PASSWORD` | keystore password |
+| `KEY_ALIAS` | signing alias, defaults to `suar` |
+| `KEY_PASSWORD` | private key password, defaults to the keystore password |
+
+with the GitHub CLI authenticated, you can pipe the keystore directly to [gh secret set](https://cli.github.com/manual/gh_secret_set) and enter passwords at the hidden prompts. keep private keys outside the checkout.
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path ~/path/to/original.jks).Path)) | gh secret set KEYSTORE_BASE64
+gh secret set KEYSTORE_PASSWORD
+gh secret set KEY_ALIAS
+gh secret set KEY_PASSWORD
+```
+
+**already have the Suar production key locally?** with the PKCS12 file at `~/.android/suar-release.p12` and its password at `~/.config/suar/keystore-password`, run `pwsh ./release.ps1 -UploadSigning` once after logging in with GitHub CLI. this verifies the private key under alias `suar` and uploads the two required secrets without creating a new key or publishing a release. the command stops if signing secrets already exist. keep both files private and back them up separately.
+
+**starting with a new signing key?** install JDK 17 and GitHub CLI, run `gh auth login` with repository admin access, then run this once.
+
+```powershell
+pwsh ./release.ps1 -SetupSigning
+```
+
+after confirmation, this creates `~/.android/suar-release.p12` and uploads the two required secrets to `aandrsta/suar`. back up the keystore and password securely. this command only configures signing. future releases use the normal command and do not require the GitHub CLI locally.
 
 ## behind the pixels
 

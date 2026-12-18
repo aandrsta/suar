@@ -4,6 +4,7 @@ param(
     [ValidateSet('patch', 'minor', 'major')]
     [string]$Bump = 'patch',
     [switch]$SetupSigning,
+    [switch]$UploadSigning,
     [switch]$DryRun,
     [switch]$Yes
 )
@@ -16,9 +17,11 @@ function Invoke-SuarGit {
 
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    if ($SetupSigning) {
-        if ($DryRun) { throw 'Pilih -SetupSigning atau -DryRun.' }
-        & ./scripts/setup-signing.ps1
+    if ($SetupSigning -or $UploadSigning) {
+        if ($DryRun -or ($SetupSigning -and $UploadSigning)) {
+            throw 'Pilih satu mode saja: -SetupSigning, -UploadSigning, atau -DryRun.'
+        }
+        & ./scripts/setup-signing.ps1 -UploadExisting:$UploadSigning
         return
     }
 
@@ -56,7 +59,9 @@ try {
     $updated = $spec -replace '(?m)^version:[ \t]+[^\s#]+', "version: $version"
     [IO.File]::WriteAllText($path, $updated, [Text.UTF8Encoding]::new($false))
     Invoke-SuarGit add --all
-    Invoke-SuarGit commit -m "chore: release Suar $tag"
+    if (Invoke-SuarGit diff --cached --name-only) {
+        Invoke-SuarGit commit -m "chore: release Suar $tag"
+    }
     Invoke-SuarGit tag -a $tag -m "Suar $tag"
     try {
         Invoke-SuarGit push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
