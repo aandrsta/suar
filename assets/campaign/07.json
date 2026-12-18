@@ -5,17 +5,17 @@
   "story": "Hitung suara yang gagal sampai ke pelabuhan. Jangan sampai gema pemeriksa menenggelamkannya.",
   "ending": "Suar terakhir ternyata hanya memeriksa dirinya sendiri.",
   "source": "GNU awk • man awk",
-  "tools": "Container suar-v1, curl, awk",
-  "setup": "Mulai dengan container latihan baru tanpa trafik lain. Simpan log dummy saja dan hentikan setelah uji.",
+  "tools": "Docker, curl, grep, awk",
+  "setup": "Buat access.log sekali di M7.1. Gunakan file yang sama untuk seluruh perhitungan di bab ini.",
   "quests": [
     {
       "id": "M7.1",
       "title": "Dengarkan awak",
       "requires": "B6",
       "minutes": 45,
-      "lesson": "Penjaga melaporkan dua kapal kehilangan jalur. Sebelum memperkirakan skala masalah, kamu perlu tahu berapa permintaan yang masuk dan kapan pengamatan dimulai.",
-      "example": "docker run --rm -d --name suar-v1 -p 127.0.0.1:8081:80 suar:v1\n\nfor p in health health health health index.html index.html index.html index.html salah salah; do\n  curl -sS -o /dev/null -w '%{http_code}\\n' \"http://127.0.0.1:8081/$p\"\ndone\n\ndocker logs suar-v1 > access.log\ngrep -c 'GET /' access.log\ngrep -c 'GET /salah ' access.log",
-      "lab": "Setelah container bab 6 dihentikan, jalankan suar-v1 baru di 8081. Tunggu sampai siap. Jalankan loop tepat sekali. Ambil log, lalu hitung baris permintaan dan rute salah sebelum mengirim trafik tambahan.",
+      "lesson": "Di bab pertama kita membaca dua baris log buatan. Kali ini kita mengirim sepuluh permintaan sungguhan ke situs lokal. Dengan memilih sendiri path yang diminta, kita bisa mengecek apakah catatan server sesuai dengan hasil yang diterima klien.",
+      "example": "docker run --rm -d --name suar-v1 -p 127.0.0.1:8081:80 suar:v1\n\nfor p in health health health health index.html index.html index.html index.html salah salah; do\n  curl -sS -o /dev/null -w '%{http_code}\\n' \"http://127.0.0.1:8081/$p\"\ndone\n\ndocker logs suar-v1 | grep '\"GET /' > access.log\ngrep -c 'GET /' access.log\ngrep -c 'GET /salah ' access.log\n\ndocker stop suar-v1",
+      "lab": "Setelah container bab 6 berhenti, jalankan bagian 1 dan tunggu Nginx siap. Jalankan perulangan di bagian 2 tepat sekali tanpa membuka situs di browser. Bagian 3 menulis ulang access.log. Bandingkan jumlah baris dengan kode yang dicetak curl, lalu hentikan container latihan dengan bagian 4.",
       "questions": [
         {
           "prompt": "Berapa permintaan dibuat?",
@@ -38,15 +38,15 @@
           "Satu kunjungan pengguna dapat menghasilkan banyak permintaan. Percobaan ini menghitung request. Sepuluh request tidak berarti sepuluh pengguna. Mulailah dari container baru tanpa trafik lain agar kamu bisa menghubungkan setiap baris dengan satu tindakan."
         ],
         [
-          "Dua sisi dari kejadian yang sama",
-          "curl mencetak kode yang diterima klien. Log akses merekam apa yang diproses server. Bandingkan keduanya. Bila koneksi ditolak sebelum mencapai Nginx, curl dapat menunjukkan 000 dan server tidak memiliki baris untuk request itu."
+          "Membaca hasil dari sisi klien",
+          "Perulangan for mengisi p dengan satu nama path setiap kali. Opsi -o /dev/null membuang isi halaman. Opsi -w mencetak kode HTTP. Jika curl menampilkan 000, periksa koneksinya. Permintaan yang gagal mencapai Nginx tidak akan tercatat di log aksesnya."
         ],
         [
-          "Lindungi informasi pengguna",
-          "Log sungguhan dapat memuat alamat, argumen URL atau pengenal pribadi. Gunakan trafik dummy. Simpan hanya data yang diperlukan untuk menjawab pertanyaan lab. File access.log termasuk pola *.log di repo latihan."
+          "Memilih baris log",
+          "docker logs dapat memuat pesan saat Nginx mulai berjalan. Ambil baris GET dari latihan ini agar yang dihitung hanya permintaan web. Simpan data latihan saja. Log layanan nyata bisa memuat informasi pengguna."
         ]
       ],
-      "goal": "Buat sampel trafik yang jumlahnya diketahui dan temukan permintaan yang sama di log.",
+      "goal": "Mencocokkan permintaan dari curl dengan log Nginx",
       "commands": [
         [
           "grep -c 'GET /salah ' access.log",
@@ -59,7 +59,7 @@
           "https://labex.io/Linuxjourney"
         ]
       ],
-      "verify": "Klien menerima delapan respons 200 dan dua 404. Log akses memuat sepuluh GET dengan dua permintaan ke /salah. Simpan access.log untuk M7.2.",
+      "verify": "curl menampilkan delapan kode 200 dan dua kode 404. Ada sepuluh baris GET di access.log, dua di antaranya meminta /salah. File log ini tetap ada setelah container berhenti.",
       "diagnose": "Jika jumlahnya lebih dari sepuluh, cari request tambahan dari tab browser atau uji terdahulu. Jika kurang, periksa keluaran curl serta kesiapan container. Jangan menghapus baris hanya agar persentase sesuai."
     },
     {
@@ -67,9 +67,9 @@
       "title": "Hitung gema",
       "requires": "M7.1",
       "minutes": 45,
-      "lesson": "Nila ingin mengirim satu angka ke dermaga. Angka itu harus masih bisa dijelaskan ketika seseorang bertanya, “Dari berapa percobaan?”",
+      "lesson": "Delapan permintaan berhasil. Apakah itu banyak? Kita perlu tahu berapa permintaan yang dicoba. Pada sampel ini, persentase sukses dihitung dari jumlah respons 200 dibagi seluruh respons, lalu dikalikan 100.",
       "example": "head access.log\nawk '{print $7, $9}' access.log\n\nawk '\n  $9 ~ /^[0-9][0-9][0-9]$/ { n++; c[$9]++ }\n  END {\n    if (!n) { print \"tanpa data\"; exit }\n    for (k in c) print k, c[k], 100*c[k]/n \"%\"\n  }\n' access.log",
-      "lab": "Gunakan access.log dari M7.1 tanpa mengirim request tambahan. Periksa posisi kolom, jalankan ringkasan dan hitung persentase sukses sendiri. Bandingkan hasil dengan keluaran awk.",
+      "lab": "Baca beberapa baris access.log dan lihat hasil bagian 1. Hitung dulu persentase 200 dengan tangan. Gunakan bagian 2 untuk memeriksa hasil dan lihat berapa persen sisanya.",
       "questions": [
         {
           "prompt": "Apa pembagi rasio gagal?",
@@ -88,19 +88,19 @@
       "alias": "M7.2",
       "guide": [
         [
-          "Periksa bentuk baris",
-          "awk membaca satu baris lalu membaginya ke field. Pada format akses Nginx dalam lab, $7 memuat path dan $9 biasanya status. Tampilkan dulu beberapa pasangan itu. Jika format diubah, posisi kolom juga dapat berubah."
+          "Menemukan kolom status",
+          "awk membagi setiap baris menjadi kolom yang dipisahkan spasi. Pada log Nginx latihan ini, $7 berisi path dan $9 berisi kode HTTP. Pastikan pasangan seperti /health 200 dan /salah 404 terlihat sebelum menghitung. Format log lain bisa memakai urutan berbeda."
         ],
         [
-          "Buat penghitung",
-          "Untuk setiap baris dengan status tiga digit, tambahkan satu ke n dan ke penghitung dengan kunci status. Setelah semua baris diproses, END menghitung persentase tiap kelompok. Urutan keluaran kelompok tidak menentukan hasilnya."
+          "Menghitung tiap kelompok",
+          "Pola tiga digit memilih baris yang memiliki kode status. Untuk setiap baris yang cocok, n++ menambah jumlah total dan c[$9]++ menambah hitungan untuk kode itu. Misalnya, setelah dua respons 404, nilai c[404] adalah 2."
         ],
         [
-          "Bedakan kejadian dan kesimpulan",
-          "Persentase sukses lab ini memakai jumlah respons 200 dibagi semua respons yang diamati. Di layanan lain, kamu perlu mendefinisikan apakah respons 3xx dihitung sukses. Tanpa sampel, tampilkan keterangan tidak ada data agar tidak membagi dengan nol."
+          "Mengubah jumlah menjadi persen",
+          "Bagian END berjalan setelah semua baris dibaca. Untuk setiap kode k, rumus 100*c[k]/n menghitung persentasenya. Jika n kosong atau nol, cetak “tanpa data” agar tidak terjadi pembagian dengan nol."
         ]
       ],
-      "goal": "Ubah baris log menjadi jumlah per status dan persentase yang bisa dijelaskan.",
+      "goal": "Menghitung persentase respons sukses dari log",
       "commands": [
         [
           "awk '{print $9}' access.log",
@@ -113,7 +113,7 @@
           "https://labex.io/Linuxjourney"
         ]
       ],
-      "verify": "Dari sepuluh respons, ada delapan 200 dan dua 404. Rasio sukses 80% berlaku untuk sampel latihan ini. Dua kelompok berjumlah 100%.",
+      "verify": "Kelompok 200 memuat 8 dari 10 respons, yaitu 80%. Kelompok 404 memuat 2 dari 10 respons, yaitu 20%. Urutan cetaknya bisa berbeda.",
       "diagnose": "Jika keluarannya tanpa data, lihat head access.log dan posisi status. Jika kolom berisi teks lain, sesuaikan field dengan format yang benar sebelum menghitung ulang."
     },
     {
@@ -121,12 +121,12 @@
       "title": "Jam berkabut",
       "requires": "M7.2",
       "minutes": 90,
-      "lesson": "Pisahkan pembaca peta dari pemeriksa dengan path permintaan. Bandingkan pembilang dan penyebut.",
-      "example": "grep 'GET /health ' access.log\ngrep 'GET /index.html ' access.log",
-      "lab": "Pisahkan trafik pemeriksa dari trafik pembaca peta. Bandingkan apa yang terlihat di masing-masing kelompok.",
+      "lesson": "Angka 80% menggabungkan tiga jenis permintaan. Untuk mengetahui bagian mana yang gagal, kita perlu melihat jumlah respons pada setiap path secara terpisah.",
+      "example": "grep -c 'GET /health ' access.log\n\nawk '{print $7, $9}' access.log | sort | uniq -c",
+      "lab": "Hitung permintaan /health terlebih dahulu. Kemudian kelompokkan semua baris menurut path dan statusnya. Jumlahkan ketiga kelompok dan cocokkan dengan total di M7.2.",
       "questions": [
         {
-          "prompt": "Apa yang dibedakan antar kelompok?",
+          "prompt": "Berdasarkan apa kita mengelompokkan permintaan ke /health dan /index.html?",
           "correct": "Path permintaan",
           "wrong": "Warna terminal",
           "why": "Path membedakan jenis trafik lab."
@@ -138,9 +138,9 @@
           "why": "Pemeriksa hanya menyentuh satu rute."
         },
         {
-          "prompt": "Mengapa pisahkan jendela waktu?",
+          "prompt": "Mengapa kita memakai log dari satu putaran saja?",
           "correct": "Mencegah trafik lama ikut masuk",
-          "wrong": "Memperbanyak data palsu",
+          "wrong": "Agar semua respons memiliki kode 200",
           "why": "Gunakan sampel yang sama."
         },
         {
@@ -154,11 +154,15 @@
       "alias": "D7",
       "guide": [
         [
-          "Segmentasi trafik",
-          "Trafik health yang sering dapat menutupi masalah di halaman utama. Gunakan filter rute untuk membentuk kelompok terpisah dan bandingkan rasio dalam tiap kelompok."
+          "Membentuk kelompok",
+          "Gunakan satu file log yang sama agar rentang waktunya sama. Dalam latihan ini, /health berasal dari pemeriksa, /index.html meminta halaman peta, dan /salah sengaja digunakan untuk memicu 404. Di log nyata, path saja belum menunjukkan siapa pengirimnya."
+        ],
+        [
+          "Membaca hasil kelompok",
+          "sort mengurutkan pasangan path dan status agar baris yang sama berdekatan. uniq -c menghitung berapa kali tiap pasangan muncul berturut-turut. Angka di awal tiap baris hasil adalah jumlah permintaan untuk pasangan itu."
         ]
       ],
-      "goal": "Hitung request pemeriksa pada sampel bersih.",
+      "goal": "Membandingkan hasil per path",
       "commands": [
         [
           "grep -c 'GET /health ' access.log",
@@ -170,16 +174,18 @@
           "Linux Journey • Logging",
           "https://labex.io/Linuxjourney"
         ]
-      ]
+      ],
+      "verify": "Ada empat /health dengan 200, empat /index.html dengan 200 dan dua /salah dengan 404. Semua permintaan pemeriksa berhasil, sementara dua permintaan lain gagal.",
+      "diagnose": "Jika jumlahnya berbeda, lihat isi access.log. Periksa apakah ada trafik tambahan dan apakah kolom $7 serta $9 masih menunjukkan path dan status."
     },
     {
       "id": "B7",
       "title": "Mata Tunggal",
       "requires": "D7",
       "minutes": 60,
-      "lesson": "Pemeriksa selalu hijau. Hitung kegagalan semua permintaan, lalu jelaskan batas sampel.",
-      "example": "awk '$9 ~ /^[0-9][0-9][0-9]$/ {n++; if($9>=400) e++} END {if(n) print 100*e/n}' access.log",
-      "lab": "Buktikan dua kegagalan dari sepuluh permintaan berarti 20% pada sampel itu. Jelaskan batas kesimpulan dan usulkan satu pemeriksaan yang mewakili pengguna. Suar terakhir ternyata memeriksa dirinya sendiri.",
+      "lesson": "Semua pemeriksaan /health berhasil. Meski begitu, log berisi dua respons 404. Bagaimana kita melaporkan keduanya tanpa memberi kesan bahwa 20% pengguna gagal membuka peta?",
+      "example": "awk '$9 ~ /^[0-9][0-9][0-9]$/ {n++; if($9>=400) e++} END {if(n) print 100*e/n}' access.log\n\ngrep -vc 'GET /health ' access.log\ngrep -c 'GET /index.html ' access.log",
+      "lab": "Jalankan bagian 1 untuk menghitung persentase gagal. Bagian 2 menghitung semua permintaan selain /health dan permintaan peta saja. Tulis satu kalimat laporan yang menyebut jumlah kegagalan, total dan asal sampel.",
       "questions": [
         {
           "prompt": "Ada 2 gagal dari 10. Berapa rasio?",
@@ -210,11 +216,15 @@
       "alias": "B7",
       "guide": [
         [
-          "Batas kesimpulan",
-          "Respons HTTP sukses belum memeriksa kebenaran data. Tambahkan uji yang membaca kode rute yang dipakai pengguna. Pantau kegagalan isi terpisah dari kesalahan transport."
+          "Memilih pembagi",
+          "Di sini kita menghitung respons dengan kode 400 ke atas. Dari seluruh sepuluh permintaan, dua gagal. Jika empat pemeriksaan /health dikeluarkan, tersisa enam permintaan. Dua di antaranya menuju /salah, sementara keempat permintaan /index.html berhasil."
+        ],
+        [
+          "Memilih kesimpulan",
+          "Kita mengetahui hasil sepuluh permintaan buatan selama latihan ini. Jumlah orang yang terdampak dan persentase kegagalan bulanan belum diketahui. Untuk menguji kegunaan peta, buka /index.html lalu cocokkan nama tujuan dengan rute yang diharapkan."
         ]
       ],
-      "goal": "Hitung permintaan halaman aktual.",
+      "goal": "Menjelaskan apa yang diukur oleh persentase kegagalan",
       "commands": [
         [
           "grep -c 'GET /index.html ' access.log",
@@ -226,16 +236,18 @@
           "Linux Journey • Logging",
           "https://labex.io/Linuxjourney"
         ]
-      ]
+      ],
+      "verify": "Pada satu putaran latihan, 2 dari 10 permintaan mendapat 404 (20%). Ada 6 permintaan di luar /health. Hanya 4 yang benar-benar meminta /index.html.",
+      "diagnose": "Jika hasilmu 50%, periksa apakah pembaginya hanya empat permintaan halaman. Gunakan pembilang dan pembagi dari kelompok yang sama."
     },
     {
       "id": "S7",
       "title": "Tanpa gema",
       "requires": "M7.2",
       "minutes": 30,
-      "lesson": "Tidak ada data berbeda dari nol kegagalan pada trafik nyata.",
-      "example": "awk 'END {if(!NR) print \"tanpa data\"}' /dev/null",
-      "lab": "Tangani sampel kosong tanpa pembagian dengan nol.",
+      "lesson": "Jika tidak ada satu pun permintaan yang tercatat, kita belum bisa menilai keberhasilan layanan. Bandingkan kondisi itu dengan satu permintaan yang berhasil.",
+      "example": "wc -l < /dev/null\nawk '$1>=400 {e++} END {if (!NR) print \"tanpa data\"; else print 100*e/NR \"%\"}' /dev/null\n\nprintf '200\\n' | awk '$1>=400 {e++} END {if (!NR) print \"tanpa data\"; else print 100*e/NR \"%\"}'",
+      "lab": "Bandingkan jumlah baris dan hasil perhitungan pada masukan kosong dengan hasil untuk satu respons 200.",
       "questions": [
         {
           "prompt": "Tidak ada trafik. Laporkan apa?",
@@ -254,11 +266,15 @@
       "alias": "S7",
       "guide": [
         [
-          "Sampel kosong",
-          "Tidak ada observasi bisa berarti tidak ada trafik atau pengumpulan log bermasalah. Laporkan ketiadaan data dan periksa sumbernya sebelum menghitung rasio."
+          "Membuat dua masukan",
+          "Membaca /dev/null langsung menghasilkan akhir file. Gunakan wc -l untuk memastikan jumlah barisnya. Untuk pembanding, kirim satu baris berisi 200 ke awk melalui tanda |."
+        ],
+        [
+          "Memilih keluaran",
+          "NR menyimpan jumlah baris yang telah dibaca awk. Jika NR nol, tampilkan “tanpa data”. Jika ada baris, persentase gagal bisa dihitung. Di sini setiap baris masukan hanya berisi satu kode status."
         ]
       ],
-      "goal": "Uji cabang input kosong.",
+      "goal": "Menangani log kosong saat menghitung persentase",
       "commands": [
         [
           "wc -l < /dev/null",
@@ -270,8 +286,9 @@
           "Linux Journey • Logging",
           "https://labex.io/Linuxjourney"
         ]
-      ]
+      ],
+      "verify": "wc mencetak 0. Perhitungan pertama menampilkan “tanpa data”. Perhitungan kedua menampilkan 0% karena ada satu respons dan tidak ada kegagalan.",
+      "diagnose": "Jika muncul kesalahan pembagian dengan nol, periksa apakah penghitungan persentase hanya dilakukan ketika NR lebih besar dari nol."
     }
   ]
 }
-

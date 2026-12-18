@@ -5,17 +5,17 @@
   "story": "Jaga jalur lama tetap menyala sampai kapal mengonfirmasi rute baru.",
   "ending": "Awak masih mengeluh meskipun semua pemeriksaan hijau.",
   "source": "Docker • docker ps --help",
-  "tools": "Docker, dua image v1 dan v2",
-  "setup": "Ubah versi halaman lalu build suar:v2. Setelah lab hentikan suar-v1 dan suar-v2.",
+  "tools": "Docker, image suar:v1 dari bab 4, Bash, curl, Git",
+  "setup": "Gunakan port 8081 untuk v1 dan 8082 untuk v2. Biarkan kedua container berjalan sampai selesai B6.",
   "quests": [
     {
       "id": "M6.1",
       "title": "Dua warna",
       "requires": "B5",
       "minutes": 45,
-      "lesson": "Nila tidak mau memadamkan suar lama untuk menguji lensa baru. Tugasmu adalah menyiapkan jalur kedua yang dapat diperiksa sebelum satu kapal pun dialihkan.",
-      "example": "docker image ls suar\ndocker build -t suar:v2 .\n\ndocker run --rm -d --name suar-v1 -p 127.0.0.1:8081:80 suar:v1\ndocker run --rm -d --name suar-v2 -p 127.0.0.1:8082:80 suar:v2\n\nfor port in 8081 8082; do\n  base=\"http://127.0.0.1:$port\"\n  curl -fsS \"$base/index.html\"\n  bash scripts/smoke.sh \"$base\"\n  echo $?\ndone",
-      "lab": "Pastikan image suar:v1 masih ada, kedua nama container tersedia dan kedua port kosong. Edit public/index.html di repo latihan menjadi <h1>Rute Nara — v2</h1>. Bangun v2, lalu jalankan kedua container dan bandingkan halaman saat sudah siap.",
+      "lesson": "Kita ingin mencoba halaman versi baru tanpa mengganggu versi lama. Caranya, jalankan dua container di port yang berbeda. Dengan begitu, kita bisa memilih versi yang akan diuji lewat URL.",
+      "example": "docker image ls suar\ngit status --short\ndocker ps -a\nss -ltn\n\ngit diff -- public/index.html\n\ngit commit -m \"Tampilkan Rute Nara versi 2\" -- public/index.html\ndocker build -t suar:v2 .\n\ndocker run --rm -d --name suar-v1 -p 127.0.0.1:8081:80 suar:v1\ndocker run --rm -d --name suar-v2 -p 127.0.0.1:8082:80 suar:v2\n\nfor port in 8081 8082; do\n  base=\"http://127.0.0.1:$port\"\n  curl -fsS \"$base/index.html\"\n  bash scripts/smoke.sh \"$base\"\n  echo $?\ndone",
+      "lab": "Cek image dan status Git dengan bagian 1. Jika suar:v1 tersedia dan halaman awal masih v1, ubah public/index.html menjadi <h1>Rute Nara — v2</h1>. Tinjau perubahan di bagian 2. Simpan versi Nara yang benar dan buat image v2 di bagian 3. Jika kedua nama dan port tersedia, jalankan bagian 4. Setelah siap, bandingkan hasilnya di bagian 5.",
       "questions": [
         {
           "prompt": "Mengapa port berbeda?",
@@ -40,16 +40,16 @@
       ],
       "guide": [
         [
-          "Pisahkan image, proses dan tujuan",
-          "Tag v1 dan v2 menunjuk paket. Nama suar-v1 dan suar-v2 menunjuk container. Port 8081 dan 8082 menentukan tujuan klien. Tulis tiga pasangan ini di catatanmu. Jika halaman salah, periksa pasangan yang tidak cocok."
-        ],
-        [
           "Pertahankan pembanding",
           "Image v1 sudah berisi salinan halaman dari bab 4. Mengubah halaman di folder kerja lalu membangun v2 tidak mengubah image v1. Jangan membangun ulang dengan tag v1 saat membuat kandidat. Kamu akan membutuhkan versi lama untuk pemulihan."
         ],
         [
-          "Dua jenis pemeriksaan",
-          "Health memberi tanda bahwa proses dapat melayani permintaan. Versi pada halaman membantu menentukan paket yang sedang menjawab. Kalau kedua versi menampilkan health yang sama, periksa halaman sebelum menyimpulkan deployment benar."
+          "Versi mana yang menjawab?",
+          "Image suar:v1 dipakai oleh container suar-v1 di port laptop 8081. Image suar:v2 dipakai oleh suar-v2 di port 8082. Di dalam masing-masing container, Nginx tetap menerima koneksi di port 80."
+        ],
+        [
+          "Mengapa perlu dua tes?",
+          "Kedua versi menyediakan /health dengan isi ok. Untuk mengetahui versi mana yang menjawab, buka /index.html dan baca teks v1 atau v2. Perulangan for menjalankan dua pemeriksaan tadi untuk setiap port."
         ]
       ],
       "commands": [
@@ -58,8 +58,8 @@
           "Periksa pemetaan kandidat."
         ]
       ],
-      "goal": "Jalankan dua versi layanan secara berdampingan dan buktikan versi mana yang menjawab.",
-      "verify": "Port 8081 menampilkan v1, port 8082 menampilkan v2. Kedua pemeriksa health lulus. Biarkan dua container aktif sampai latihan rollback berakhir.",
+      "goal": "Membandingkan dua versi situs yang berjalan bersamaan",
+      "verify": "Port 8081 menampilkan Rute Nara — v1 dan 8082 menampilkan Rute Nara — v2. Kedua smoke test menghasilkan 0. Kita akan memakai commit halaman v2 ini sebagai pembanding di bab 8.",
       "diagnose": "Jika keduanya menampilkan v1, cocokkan isi file di host dengan image yang dipakai suar-v2. Container yang sudah berjalan tetap memakai image asal meski tag dibangun ulang."
     },
     {
@@ -67,9 +67,9 @@
       "title": "Pindah jaga",
       "requires": "M6.1",
       "minutes": 45,
-      "lesson": "Dua menara sudah menyala. Kamu memegang daftar alamat yang dipakai satu nakhoda. Bagaimana memastikan ia hanya pindah ketika peta baru benar?",
-      "example": "old=http://127.0.0.1:8081\nnext=http://127.0.0.1:8082\nactive=$old\ncurl -fsS \"$next/index.html\" | grep -Fq 'Nara — v9' && active=$next\necho \"$active\"\n\nbash scripts/smoke.sh \"$next\" &&\n  curl -fsS \"$next/index.html\" | grep -Fq 'Nara — v2' &&\n  active=$next\necho \"$active\"\ncurl -fsS \"$active/index.html\"",
-      "lab": "Di satu shell Bash, mulai dengan active mengarah ke v1. Uji prediksi dengan versi v9 yang sengaja salah. Setelah itu jalankan pemeriksaan v2 yang sebenarnya. Bandingkan dua keluaran active.",
+      "lesson": "Anggap satu terminal sebagai satu klien. Saat kita menulis curl \"$active/index.html\", Bash mengambil alamat situs dari variabel active. Kita akan mengubah alamat itu hanya jika versi baru lolos dua pemeriksaan.",
+      "example": "set -o pipefail\nold=http://127.0.0.1:8081\nnext=http://127.0.0.1:8082\nactive=$old\ncurl -fsS \"$next/index.html\" | grep -Fq 'Nara — v9' && active=$next\necho \"$active\"\n\nbash scripts/smoke.sh \"$next\" &&\n  curl -fsS \"$next/index.html\" | grep -Fq 'Nara — v2' &&\n  active=$next\necho \"$active\"\ncurl -fsS \"$active/index.html\"",
+      "lab": "Jalankan kedua bagian di terminal Bash yang sama. Bagian 1 mencari versi v9 yang sengaja tidak ada. Bagian 2 menguji health dan versi v2. Sebelum menjalankan tiap bagian, perkirakan alamat yang akan dicetak echo. Simpan URL lama dan syarat perpindahan di notes/runbook.md.",
       "questions": [
         {
           "prompt": "Kapan pindah target?",
@@ -98,12 +98,12 @@
           "Tetapkan old untuk versi stabil dan next untuk kandidat. Variabel active adalah pilihan klien ini. Mengubahnya di satu shell tidak memindahkan klien lain. Latihan sengaja membatasi dampak pada satu terminal."
         ],
         [
-          "Gunakan hasil uji sebagai keputusan",
-          "Operator && menjalankan perintah di kanan hanya ketika sisi kiri sukses. Gabungkan pemeriksaan health dengan pencarian teks versi. Jika salah satunya gagal, active tetap menunjuk ke versi lama. Uji jalur gagal dengan mencari versi yang tidak ada."
+          "Membaca syarat perpindahan",
+          "grep -Fq mencari potongan teks persis seperti yang ditulis dan mengembalikan kode hasil tanpa mencetak baris. Operator && hanya menjalankan perintah berikutnya jika perintah sebelumnya berhasil. Jika pencarian v9 gagal, Bash melewati active=$next."
         ],
         [
-          "Tulis petunjuk yang bisa diulang",
-          "Di runbook.md, catat URL awal, syarat pindah, perintah untuk kembali, dan respons yang diharapkan. Bayangkan penjaga baru membuka terminal kosong. Ia perlu nilai alamat lengkap sebelum dapat memakai variabel milikmu."
+          "Menentukan syarat yang sebenarnya",
+          "Kandidat yang kita siapkan harus lulus smoke test dan memuat Nara — v2. Setelah mengubah active, minta halaman melalui alamat itu. Ini memastikan klien melihat versi yang baru saja diuji."
         ]
       ],
       "commands": [
@@ -112,8 +112,8 @@
           "Baca URL setelah smoke test sukses."
         ]
       ],
-      "goal": "Alihkan satu klien ke kandidat yang lulus uji dan simpan jalan kembali.",
-      "verify": "Percobaan v9 mempertahankan 8081. Pemeriksaan v2 membuat active menunjuk http://127.0.0.1:8082 dan halaman menampilkan Nara versi kedua.",
+      "goal": "Memilih versi situs berdasarkan hasil pengujian",
+      "verify": "Percobaan pertama mempertahankan port 8081. Setelah kedua syarat terpenuhi, active berisi http://127.0.0.1:8082 dan halaman menampilkan Rute Nara — v2.",
       "diagnose": "Jika active kosong, pastikan kamu belum berpindah terminal. Jika v2 terlihat benar tetapi perpindahan gagal, jalankan smoke test dan pemeriksaan teks secara terpisah untuk mencari syarat yang gagal."
     },
     {
@@ -121,9 +121,9 @@
       "title": "Jalur putus",
       "requires": "M6.2",
       "minutes": 90,
-      "lesson": "Rollback memulihkan target yang diketahui baik. Ukur sejak deteksi sampai pengguna dapat membaca peta lagi.",
-      "example": "date +%s\nactive=$old\ncurl -fsS \"$active/index.html\"\ndate +%s",
-      "lab": "Latih kegagalan setelah perpindahan. Catat waktu sejak deteksi sampai klien kembali menerima v1.",
+      "lesson": "Rollback berarti kembali ke versi yang sebelumnya berfungsi. Untuk mengukur durasinya, kita perlu menyepakati kapan gangguan terdeteksi dan kapan layanan dianggap pulih.",
+      "example": "old=http://127.0.0.1:8081\nnext=http://127.0.0.1:8082\nset -o pipefail\nactive=$next\nif ! curl -fsS \"$active/index.html\" | grep -Fq 'Nara — v1'; then\n  mulai=$(date +%s)\n  echo \"Versi tidak sesuai\"\nfi\n\nactive=$old\nif bash scripts/smoke.sh \"$active\" &&\n  curl -fsS \"$active/index.html\" | grep -Fq 'Nara — v1'; then\n  akhir=$(date +%s)\n  echo \"$((akhir - mulai)) detik\"\nfi",
+      "lab": "Gunakan terminal yang sama untuk kedua bagian. Bagian 1 meniru klien yang mengharapkan v1 tetapi menerima v2. Setelah muncul pesan deteksi, jalankan bagian 2 untuk kembali ke v1 dan mengukur waktu sampai kedua tes lulus.",
       "questions": [
         {
           "prompt": "Apa titik awal durasi pemulihan?",
@@ -160,8 +160,12 @@
       ],
       "guide": [
         [
-          "Waktu pemulihan",
-          "date +%s mencetak detik sejak epoch. Ambil selisih kedua angka dari jam yang sama. Tentukan awal gangguan dan syarat layanan pulih sebelum mencatat durasi."
+          "Menetapkan awal pengukuran",
+          "Dalam simulasi ini klien sedang memakai v2, tetapi memerlukan v1. Saat pemeriksaan versi gagal, catat waktu dengan date +%s. Perintah ini memberi angka dalam detik sehingga dua waktu bisa langsung dikurangkan."
+        ],
+        [
+          "Menetapkan akhir pengukuran",
+          "Setelah mengganti alamat, periksa hasilnya dari sisi klien. Hentikan pengukuran setelah klien mendapat halaman v1 dan /health lulus. Jika gangguan terdeteksi pada detik 120 dan kedua tes lulus pada detik 157, durasinya 157 − 120 = 37 detik."
         ]
       ],
       "commands": [
@@ -170,16 +174,18 @@
           "Catat dua timestamp lalu kurangi."
         ]
       ],
-      "goal": "Catat dua timestamp lalu kurangi."
+      "goal": "Mengukur waktu pemulihan setelah kembali ke versi lama",
+      "verify": "Keluaran akhir menunjukkan durasi dalam detik. Angka di laptopmu bergantung pada waktu yang kamu perlukan untuk menjalankan langkah pemulihan. Angka 37 hanya berlaku pada contoh perhitungan.",
+      "diagnose": "Jika waktu tidak muncul, periksa URL old, jalankan smoke test dan lihat isi /index.html secara terpisah. Pastikan v2 sudah berjalan sebelum memulai simulasi."
     },
     {
       "id": "B6",
       "title": "Raja Kembar",
       "requires": "D6",
       "minutes": 60,
-      "lesson": "Kandidat menjawab dengan versi salah. Pakai catatan target sebelumnya untuk mengembalikan jalur tanpa rebuild.",
-      "example": "active=$old\nbash scripts/smoke.sh \"$active\"\ncurl -fsS \"$active/index.html\"",
-      "lab": "Pulihkan klien tanpa membangun ulang image. Lulus jika versi, isi halaman dan health cocok serta orang lain bisa mengulang prosedur. Nila mendengar keluhan meski hasil tes hijau.",
+      "lesson": "Bayangkan rekanmu harus memulihkan akses ke v1 tanpa melihat riwayat terminalmu. Panduan kerja yang bisa diikuti langkah demi langkah disebut runbook. Kita akan menguji apakah petunjuknya cukup lengkap.",
+      "example": "old=http://127.0.0.1:8081\nnext=http://127.0.0.1:8082\nactive=$next\ncurl -fsS \"$active/index.html\"\ncurl -fsS \"$old/index.html\"\nbash scripts/smoke.sh \"$old\"\necho $?\n\nactive=$old\necho \"$active\"\ncurl -fsS \"$active/index.html\"\nbash scripts/smoke.sh \"$active\"\necho $?\n\ndocker stop suar-v1 suar-v2",
+      "lab": "Lengkapi notes/runbook.md. Dari terminal baru di folder proyek, jalankan bagian 1 untuk melihat versi aktif dan memeriksa target lama. Lanjutkan ke bagian 2 hanya jika versi lama benar dan tesnya lulus. Setelah mencatat hasil, hentikan kedua container latihan di bagian 3.",
       "questions": [
         {
           "prompt": "Bukti target salah?",
@@ -216,8 +222,12 @@
       ],
       "guide": [
         [
-          "Runbook pemulihan",
-          "Catat kondisi pemicu, cara mengalihkan target, pemeriksaan kesehatan, versi yang diharapkan dan kapan perlu meminta bantuan. Coba langkah itu dari terminal baru setelah menyiapkan ulang variabel."
+          "Menuliskan kapan harus bertindak",
+          "Mulai dari kondisi yang bisa diamati. Dalam kasus ini klien seharusnya menerima Nara v1, tetapi mendapat v2. Tuliskan kedua URL lengkap. Variabel old dan active dari terminal sebelumnya tidak otomatis tersedia di sesi baru."
+        ],
+        [
+          "Memeriksa hasil pemulihan",
+          "Periksa v1 sebelum mengalihkan klien. Setelah beralih, baca kembali URL aktif, isi halaman dan hasil smoke test lewat URL itu. Jika v1 juga bermasalah, hentikan perpindahan dan catat gejalanya untuk ditinjau bersama."
         ]
       ],
       "commands": [
@@ -226,16 +236,18 @@
           "Periksa URL sesudah rollback."
         ]
       ],
-      "goal": "Periksa URL sesudah rollback."
+      "goal": "Menulis dan mencoba panduan rollback dari terminal baru",
+      "verify": "Awalnya klien melihat v2. Setelah rollback, alamat aktif berakhir dengan 8081, isi halaman menyebut Rute Nara — v1 dan kode keluar smoke test adalah 0.",
+      "diagnose": "Jika alamat kosong, periksa apakah runbook mendefinisikan semua variabel dari awal. Jika halaman tetap v2, pastikan curl memakai active setelah nilainya diganti."
     },
     {
       "id": "S6",
       "title": "Batalkan layar",
       "requires": "M6.2",
       "minutes": 30,
-      "lesson": "Jika tes awal gagal, biarkan target aktif tetap pada versi baik.",
-      "example": "echo \"$active\"",
-      "lab": "Latih pembatalan rilis sebelum ada perpindahan klien.",
+      "lesson": "Ada dua waktu berbeda saat tes bisa gagal. Jika kegagalan ditemukan sebelum klien beralih, kita cukup mempertahankan pilihan saat ini. Jika klien sudah beralih, kita perlu melakukan rollback.",
+      "example": "(\n  active=v1\n  false && active=v2\n  echo \"$active\"\n)\n\n(\n  active=v1\n  true && active=v2\n  echo \"$active\"\n)",
+      "lab": "Prediksi nilai active setelah tes gagal di bagian 1. Jalankan kedua bagian dan bandingkan hasilnya. Latihan ini tidak memerlukan container.",
       "questions": [
         {
           "prompt": "Kandidat gagal sebelum pindah. Apa tindakan?",
@@ -244,7 +256,7 @@
           "why": "Belum ada trafik yang perlu dipulihkan."
         },
         {
-          "prompt": "Nilai mana yang dicetak contoh ini?",
+          "prompt": "Nilai apa yang dicetak bagian 1 setelah simulasi tes gagal?",
           "correct": "v1",
           "wrong": "v2",
           "why": "Penetapan v2 dilewati karena false.",
@@ -260,8 +272,12 @@
       ],
       "guide": [
         [
-          "Membatalkan kandidat",
-          "Pisahkan batal sebelum pindah dan rollback setelah pindah. Jika kandidat belum menerima trafik, pertahankan versi aktif sambil menyimpan log kandidat untuk diagnosis."
+          "Meniru tes gagal",
+          "Gunakan nama versi sebagai pengganti URL. Perintah false selalu memberi kode selain nol. Karena ada &&, Bash melewati perintah active=v2 sehingga pilihan sebelumnya tetap berlaku."
+        ],
+        [
+          "Membandingkan dengan tes sukses",
+          "Ganti false dengan true tanpa mengubah bagian lain. Sekarang Bash akan menjalankan active=v2. Tanda kurung membuat percobaan berlangsung di shell sementara agar nilai active di terminalmu tetap aman."
         ]
       ],
       "commands": [
@@ -270,7 +286,9 @@
           "Simulasikan kegagalan tanpa menyentuh layanan."
         ]
       ],
-      "goal": "Simulasikan kegagalan tanpa menyentuh layanan."
+      "goal": "Membatalkan perpindahan saat kandidat gagal diuji",
+      "verify": "Bagian 1 mencetak v1 karena tes gagal. Bagian 2 mencetak v2 karena tes berhasil.",
+      "diagnose": "Jika keduanya mencetak v2, cek apakah && terganti dengan pemisah perintah biasa yang membuat penetapan nilai selalu dijalankan."
     }
   ]
 }

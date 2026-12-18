@@ -5,23 +5,23 @@
   "story": "Setiap peti harus lolos tes, bahkan saat kita sedang tidur.",
   "ending": "Dua menara menunggu kiriman pertama yang lolos pemeriksaan.",
   "source": "Bash • help trap",
-  "tools": "Git, Bash, Docker",
-  "setup": "Gunakan port 8090 dan nama suar-ci hanya untuk job ini. Hentikan container latihan setelah tes.",
+  "tools": "Git, Bash, Docker, curl",
+  "setup": "Gunakan folder proyek. Untuk uji CI lokal, pastikan nama suar-ci dan port 8090 tersedia.",
   "quests": [
     {
       "id": "M5.1",
       "title": "Satu perintah",
       "requires": "B4",
       "minutes": 45,
-      "lesson": "Tiga penjaga menjalankan tiga urutan uji berbeda. Satu melupakan health dan satu lagi meninggalkan container yang menghalangi giliran berikutnya. Buat satu prosedur untuk semua penjaga.",
-      "example": "set -eu\nbash scripts/check-file.sh public/health\ndocker build -t suar:ci .\ndocker run --rm -d --name suar-ci -p 127.0.0.1:8090:80 suar:ci\ntrap 'docker stop suar-ci' EXIT\ncurl -fsS --retry 4 --retry-connrefused --max-time 3 http://127.0.0.1:8090/health\nbash scripts/smoke.sh http://127.0.0.1:8090\n\nbash -n scripts/ci.sh\necho $?\nbash scripts/ci.sh\necho $?\ndocker ps --filter name=suar-ci",
-      "lab": "Simpan blok pertama sebagai scripts/ci.sh. Jalankan blok kedua dari direktori proyek. Bedakan pemeriksaan sintaks dan eksekusi sungguhan. Catat status setiap langkah sebelum menjalankan perintah lain.",
+      "lesson": "Continuous integration (CI) membantu tim menemukan masalah setiap kali ada perubahan kode. Kita mulai dengan menyatukan langkah yang sudah pernah dicoba ke scripts/ci.sh. Nantinya laptop dan mesin CI bisa menjalankan tes yang sama.",
+      "example": "# Simpan sebagai scripts/ci.sh\nset -eu\nbash scripts/check-file.sh public/health\ndocker build -t suar:ci .\ndocker run --rm -d --name suar-ci -p 127.0.0.1:8090:80 suar:ci\ntrap 'docker stop suar-ci' EXIT\ncurl -fsS --retry 4 --retry-connrefused --max-time 3 http://127.0.0.1:8090/health\nbash scripts/smoke.sh http://127.0.0.1:8090\n\nbash -n scripts/ci.sh\necho $?\nbash scripts/ci.sh\necho $?\ndocker ps --filter name=suar-ci",
+      "lab": "Simpan bagian 1 sebagai scripts/ci.sh. Jalankan bagian 2 di terminal. Perhatikan kapan Docker mulai bekerja. Bandingkan status setelah pemeriksaan sintaks dengan status setelah seluruh tes selesai.",
       "questions": [
         {
-          "prompt": "Apa fungsi trap EXIT?",
-          "correct": "Cleanup saat keluar",
+          "prompt": "Apa fungsi trap EXIT di scripts/ci.sh?",
+          "correct": "Menghentikan suar-ci saat skrip selesai",
           "wrong": "Mengabaikan kegagalan",
-          "why": "Resource lab perlu dilepas."
+          "why": "Perintah docker stop dijalankan saat skrip keluar, termasuk jika tes setelah pemasangan trap gagal."
         },
         {
           "prompt": "Jika sintaks valid, angka berapa yang dicetak echo $? segera setelah bash -n?",
@@ -40,12 +40,12 @@
       ],
       "guide": [
         [
-          "Urutan yang menghemat waktu",
-          "Uji file dahulu karena murah. Jika input sudah salah, membangun image hanya memperlama penemuan masalah. Setelah build, jalankan container terpisah untuk CI agar pengujian tidak mengubah versi yang sedang dilihat orang lain."
+          "Urutan pengujian",
+          "Periksa public/health terlebih dahulu. Jika isinya sudah salah, kita bisa langsung berhenti. Jika benar, buat image suar:ci, jalankan di port 8090, lalu uji lewat HTTP. Urutan kerja seperti ini sering disebut pipeline."
         ],
         [
-          "Siap menerima permintaan",
-          "docker run -d dapat selesai sebelum proses web siap. curl dengan retry memberi waktu untuk beberapa percobaan jika koneksi ditolak. Batas jumlah percobaan dan waktu permintaan membuat layanan rusak tidak menahan antrean selamanya."
+          "Menunggu server siap",
+          "docker run -d bisa selesai ketika Nginx masih mulai berjalan. Jika koneksi pertama ditolak, curl dengan --retry-connrefused dan --retry 4 bisa mengulang hingga empat kali. Setelah mendapat respons, smoke.sh memeriksa isinya."
         ],
         [
           "Siapa yang membersihkan?",
@@ -58,8 +58,8 @@
           "Periksa sintaks tanpa menjalankan pipeline."
         ]
       ],
-      "goal": "Gabungkan pemeriksaan file, build dan uji layanan menjadi satu skrip yang tetap melaporkan kegagalan.",
-      "verify": "bash -n menghasilkan 0 bila sintaks diterima. Eksekusi dengan data sehat juga menghasilkan 0 dan docker ps tidak menyisakan container suar-ci.",
+      "goal": "Menjalankan rangkaian tes dengan satu perintah",
+      "verify": "bash -n hanya membaca sintaks skrip. Jika sintaks valid, hasilnya 0. Eksekusi lengkap juga menghasilkan 0 untuk situs yang sehat. Setelah skrip selesai, docker ps tidak menampilkan suar-ci.",
       "diagnose": "Jika sintaks lulus tetapi build gagal, cari perintah pertama yang gagal. Periksa apakah scripts/smoke.sh dan Dockerfile tersedia, lalu cek port 8090 sebelum mencoba ulang."
     },
     {
@@ -67,13 +67,13 @@
       "title": "Penjaga otomatis",
       "requires": "M5.1",
       "minutes": 45,
-      "lesson": "Di laptopmu semua lulus. Penjaga di gerbang hanya menerima salinan commit terakhir. Ia tidak memiliki file yang masih tertinggal di working tree.",
-      "example": "name: Suar\non: [push]\njobs:\n  lab:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: bash scripts/ci.sh\n\ngit status --short\ngit ls-files public scripts Dockerfile .dockerignore .github/workflows/check.yml\n\n# Salinan dari commit lokal, tanpa push\ntemp=$(mktemp -d) && git clone --local . \"$temp/suar\" &&\n  (cd \"$temp/suar\" && bash scripts/ci.sh)\necho $?\nprintf 'Lokasi salinan: %s\\n' \"$temp\"",
-      "lab": "Simpan blok pertama sebagai .github/workflows/check.yml di repo latihan. Periksa daftar file pada blok kedua. Jika ada yang hilang, tinjau dan commit file proyek yang dibutuhkan saja. Jalankan blok terakhir untuk menguji salinan bersih. Publikasi tidak diperlukan.",
+      "lesson": "Tes bisa lulus di laptop karena skrip tersedia di folder kerja. Mesin yang menjalankan GitHub Actions hanya mendapat file yang diambil dari Git. Kita bisa mencoba kondisi serupa dengan membuat salinan dari commit terakhir.",
+      "example": "# Simpan sebagai .github/workflows/check.yml\nname: Suar\non: [push]\njobs:\n  lab:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: bash scripts/ci.sh\n\ngit status --short\ngit ls-files public scripts Dockerfile .dockerignore .github/workflows/check.yml\ngit ls-tree -r --name-only HEAD\n\ngit add public/health public/index.html scripts/check-file.sh scripts/smoke.sh scripts/ci.sh Dockerfile .dockerignore .github/workflows/check.yml\ngit diff --staged\n\ngit commit -m \"Jalankan pemeriksaan situs lewat CI\"\n\n# Salinan dari commit lokal, tanpa push\ntemp=$(mktemp -d) && git clone --local . \"$temp/suar\" &&\n  (cd \"$temp/suar\" && bash scripts/ci.sh)\necho $?\nprintf 'Lokasi salinan: %s\\n' \"$temp\"",
+      "lab": "Buat folder .github/workflows dan simpan bagian 1 sebagai check.yml di sana. Jalankan bagian 2. Periksa apakah halaman, skrip, Dockerfile, .dockerignore dan workflow sudah ada di commit. Jika masih ada yang tertinggal, tinjau perubahan di bagian 3, lalu simpan dengan bagian 4. Jalankan bagian 5 untuk menguji salinan lokal tanpa push.",
       "questions": [
         {
-          "prompt": "Apa bukti CI remote?",
-          "correct": "Hasil run pada runner",
+          "prompt": "Apa yang menunjukkan bahwa tes benar-benar dijalankan di GitHub Actions?",
+          "correct": "Catatan hasil job di GitHub untuk commit itu",
           "wrong": "Catatan lokal saja",
           "why": "Simulasi lokal belum menguji runner."
         },
@@ -95,11 +95,11 @@
       "guide": [
         [
           "Dari peristiwa ke langkah",
-          "Workflow adalah berkas YAML di .github/workflows. Bagian on memilih peristiwa. Job mengelompokkan langkah. runs-on memilih mesin pelaksana atau runner. Langkah uses memanggil action yang dapat dipakai ulang, sedangkan run menjalankan perintah shell."
+          "Workflow adalah berkas YAML di .github/workflows. Bagian on memilih peristiwa. Job mengelompokkan langkah. runs-on memilih mesin pelaksana atau runner. Langkah uses memanggil action yang dapat dipakai ulang, sedangkan run menjalankan perintah shell. Pada contoh ini pemicunya push, yaitu saat commit dikirim ke repositori di GitHub."
         ],
         [
-          "Apa yang dilihat runner?",
-          "Checkout mengambil isi repo ke ruang kerja runner. Jika scripts/ci.sh hanya ada di laptop, langkah berikutnya tidak dapat membacanya. Uji dengan salinan bersih dari commit. File yang belum ditambahkan ke Git akan terlihat hilang di sana."
+          "Memeriksa isi commit",
+          "git status --short menunjukkan perubahan lokal. git ls-files menampilkan file yang sudah dilacak, termasuk yang baru disiapkan dengan git add. Untuk memastikan file benar-benar ada di commit terakhir, gunakan git ls-tree atau periksa salinan baru dengan git clone."
         ],
         [
           "Baca hasil sesuai tempat uji",
@@ -112,8 +112,8 @@
           "Pastikan skrip masuk daftar file terlacak."
         ]
       ],
-      "goal": "Jelaskan kapan pipeline dimulai, di mesin mana ia berjalan dan bukti mana yang tersedia.",
-      "verify": "Salinan bersih menyertakan skrip, public, Dockerfile dan workflow. Tes lokal lulus dari direktori baru. Pada contoh YAML, push adalah pemicunya.",
+      "goal": "Membaca workflow GitHub Actions dan menguji salinan commit",
+      "verify": "Salinan dari commit bisa menjalankan scripts/ci.sh dan menghasilkan 0. Di YAML, push memicu job lab pada ubuntu-latest. Untuk mengetahui hasil di GitHub, kamu perlu melihat catatan eksekusi job untuk commit tersebut.",
       "diagnose": "Jika salinan bersih gagal sementara direktori asli lulus, cari file belum terlacak dengan git status --short dan cocokkan dengan git ls-files. Jangan menambahkan data rahasia agar tes lulus."
     },
     {
@@ -121,9 +121,9 @@
       "title": "Peti retak",
       "requires": "M5.2",
       "minutes": 90,
-      "lesson": "Baca kegagalan pertama sebelum menyelidiki efek susulan. Periksa sisa proses setelah tes.",
-      "example": "bash scripts/ci.sh\necho $?\ndocker ps --filter name=suar-ci",
-      "lab": "Ubah health pada branch percobaan. Cari tahapan pertama yang merah dan periksa bahwa container latihan berhenti setelah gagal.",
+      "lesson": "Jika CI gagal sebelum membuat image, memeriksa log Nginx tidak banyak membantu. Kita akan mengubah isi health di salinan sementara dan melihat perintah terakhir yang sempat dijalankan Bash.",
+      "example": "temp=$(mktemp -d) && git clone --local . \"$temp/suar\"\n\n(\n  cd \"$temp/suar\" || exit 1\n  printf 'rusak\\n' > public/health\n  bash -x scripts/ci.sh\n  echo $?\n)\ndocker ps --filter name=suar-ci",
+      "lab": "Gunakan commit dari M5.2. Bagian 1 membuat salinan sementara dari branch aktif. Jika berhasil, lakukan bagian 2 di terminal yang sama. Tanda kurung membatasi perubahan folder ke salinan itu. Bandingkan urutan perintah dengan tes yang lulus.",
       "questions": [
         {
           "prompt": "Health rusak. Tahap pertama yang gagal?",
@@ -160,8 +160,12 @@
       ],
       "guide": [
         [
-          "Membaca log build",
-          "Lakukan satu perubahan buruk pada branch terpisah. Catat baris pertama yang gagal. Perintah setelah kegagalan bisa dilewati oleh set -e, jadi jangan menganggap setiap langkah sudah berjalan."
+          "Membaca urutan eksekusi",
+          "Opsi -x membuat Bash mencetak perintah saat akan menjalankannya. Gunakan hanya pada contoh latihan ini karena nilai variabel bisa ikut tercetak. Cari pemeriksaan file, docker build, lalu docker run. Sampai langkah mana skrip berjalan?"
+        ],
+        [
+          "Memahami kenapa container tidak ada",
+          "Skrip memakai set -e. Ketika pemeriksaan pertama gagal, skrip berhenti sebelum membuat container. Pada uji yang sukses, container sempat berjalan lalu dihentikan oleh trap. Kedua kasus bisa menghasilkan daftar container kosong."
         ]
       ],
       "commands": [
@@ -170,22 +174,24 @@
           "Coba saat health rusak."
         ]
       ],
-      "goal": "Coba saat health rusak."
+      "goal": "Menemukan langkah pertama yang gagal di skrip CI",
+      "verify": "Baris terakhir yang dijalankan skrip memanggil check-file.sh. Statusnya 1. Tidak ada docker build atau docker run yang dijalankan dan tidak ada suar-ci yang tertinggal.",
+      "diagnose": "Jika statusnya 127 atau muncul No such file, periksa apakah scripts/ci.sh dan scripts/check-file.sh sudah ada di commit yang disalin. Jika tes lolos, cek isi public/health di salinan."
     },
     {
       "id": "B5",
       "title": "Ksatria Lolos Palsu",
       "requires": "D5",
       "minutes": 60,
-      "lesson": "Uji mengeluh tetapi job hijau. Perintah di kanan || dijalankan jika kiri gagal. Periksa contoh yang salah ini.",
-      "example": "bash scripts/check-file.sh public/health || true",
-      "lab": "Temukan langkah yang menutupi kegagalan. Simpan dua hasil eksekusi beserta perubahan yang membuatnya lulus. Gerbang membuka jalur ke dua menara rilis.",
+      "lesson": "Suatu langkah CI menjalankan pemeriksa dengan tambahan || true. Pesan “health gagal” muncul, tetapi langkah itu tetap dianggap berhasil. Mari ikuti kode keluar yang diterima Bash.",
+      "example": "false || true\necho $?\n\nmkdir -p notes\nprintf 'rusak\\n' > notes/bad\nbash scripts/check-file.sh notes/bad || true\necho $?\nbash scripts/check-file.sh notes/bad\necho $?\n\nbash scripts/check-file.sh public/health\necho $?",
+      "lab": "Jalankan bagian 1 untuk melihat cara kerja operator. Bagian 2 membuat data rusak di notes/bad lalu mengujinya dua kali. Di bagian 3 gunakan public/health yang valid dari proyek asli. Catat kode keluar setiap percobaan.",
       "questions": [
         {
-          "prompt": "Mengapa job hijau?",
+          "prompt": "Mengapa langkah dengan || true dianggap berhasil?",
           "correct": "true mengembalikan sukses",
           "wrong": "Log terlalu panjang",
-          "why": "Operator "
+          "why": "Saat pemeriksa gagal, Bash menjalankan true. Kode 0 dari true menjadi hasil akhir yang dibaca CI."
         },
         {
           "prompt": "Bagaimana memperbaiki?",
@@ -194,13 +200,13 @@
           "why": "Runner membaca status proses."
         },
         {
-          "prompt": "Pasangan bukti yang kuat?",
-          "correct": "Run gagal dan run perbaikan",
+          "prompt": "Hasil mana yang membuktikan pemeriksa bisa membedakan kedua file?",
+          "correct": "File rusak gagal dan file valid lulus",
           "wrong": "Dua run sukses identik",
-          "why": "Kontrol negatif membuktikan tes peka."
+          "why": "Jika kedua file selalu lulus, isi yang salah bisa lolos dari pemeriksaan."
         },
         {
-          "prompt": "Berapakah status akhir false diikuti operator OR lalu true?",
+          "prompt": "Berapa kode keluar dari false || true?",
           "correct": "0",
           "wrong": "1",
           "why": "Perintah terakhir yang dijalankan sukses.",
@@ -216,8 +222,12 @@
       ],
       "guide": [
         [
-          "Status tersembunyi",
-          "Operator logika dapat mengubah status akhir. Uji potongan pendek dahulu. Jika penanganan kegagalan hanya mencetak log, kembalikan status gagal secara eksplisit setelahnya."
+          "Cara kerja operator ||",
+          "|?|Pada A || B, Bash menjalankan B hanya jika A gagal. Hasil akhirnya adalah kode dari perintah terakhir yang dijalankan. Coba false || true. Perintah false mengembalikan 1 dan true mengembalikan 0. Angka mana yang tersisa?"
+        ],
+        [
+          "Memastikan perbaikan bekerja",
+          "Jalankan pemeriksa pada file rusak yang sama dengan dan tanpa || true. Setelah kegagalan terlihat, coba lagi dengan file valid. Kedua hasil ini menunjukkan bahwa tes bisa membedakan masukan yang benar dan yang rusak."
         ]
       ],
       "commands": [
@@ -226,16 +236,18 @@
           "Amati status gabungan dengan echo $?."
         ]
       ],
-      "goal": "Amati status gabungan dengan echo $?."
+      "goal": "Mencari penyebab CI melaporkan sukses saat tes gagal",
+      "verify": "false || true menghasilkan 0. Untuk file rusak, pemeriksaan dengan || true menghasilkan 0 dan pemeriksaan langsung menghasilkan 1. Untuk file valid, pemeriksaan langsung menghasilkan 0.",
+      "diagnose": "Jika file rusak tetap mendapat 0 tanpa || true, periksa baris exit di scripts/check-file.sh. Pastikan tidak ada perintah lain di antara pemeriksaan dan echo $?."
     },
     {
       "id": "S5",
       "title": "Lonceng kesiapan",
       "requires": "M5.2",
       "minutes": 30,
-      "lesson": "Batasi waktu tunggu dan hentikan job jika layanan tetap gagal.",
-      "example": "curl --retry 3 --retry-connrefused --max-time 2 -f http://127.0.0.1:8090/health",
-      "lab": "Uji kondisi layanan terlambat siap tanpa menambah jeda tetap yang panjang.",
+      "lesson": "Server yang baru dimulai mungkin belum menerima koneksi pertama. curl bisa mencoba lagi, tetapi CI tetap perlu berhenti jika server tidak kunjung siap.",
+      "example": "ss -ltn 'sport = :8090'\n\ncurl --retry 3 --retry-connrefused --max-time 2 -f http://127.0.0.1:8090/health\necho $?",
+      "lab": "Pastikan tidak ada proses yang mendengarkan di port 8090. Jalankan curl tanpa menyalakan server. Hitung percobaan awal dan peringatan pengulangan, lalu baca kode keluarnya.",
       "questions": [
         {
           "prompt": "Layanan tak pernah siap. Apa yang aman?",
@@ -260,8 +272,12 @@
       ],
       "guide": [
         [
-          "Batas retry",
-          "Jumlah retry adalah tambahan sesudah percobaan pertama. Waktu total juga mencakup jeda. Uji dengan port loopback yang dipastikan kosong."
+          "Menghitung jumlah percobaan",
+          "--retry 3 mengizinkan tiga pengulangan setelah permintaan pertama. --retry-connrefused membuat koneksi yang ditolak bisa dicoba lagi. Jika percobaan kedua berhasil, curl langsung selesai."
+        ],
+        [
+          "Menghitung waktu tunggu",
+          "--max-time 2 membatasi setiap percobaan hingga dua detik. Ada juga jeda antarpercobaan. Karena itu, waktu keseluruhan bisa melebihi dua detik."
         ]
       ],
       "commands": [
@@ -270,7 +286,9 @@
           "Amati peringatan retry bila koneksi terus ditolak."
         ]
       ],
-      "goal": "Amati peringatan retry bila koneksi terus ditolak."
+      "goal": "Membatasi percobaan koneksi saat server belum siap",
+      "verify": "Jika koneksi selalu ditolak, curl mencoba paling banyak empat kali dan akhirnya memberi kode selain nol.",
+      "diagnose": "Jika langsung sukses, cek ss -ltn dan pilih port lokal yang kosong. Pastikan opsi --retry-connrefused disertakan."
     },
     {
       "id": "T5.1",
@@ -278,15 +296,15 @@
       "title": "Bedah workflow Actions",
       "requires": "M2.1",
       "minutes": 30,
-      "lesson": "Sebelum menyalakan gerbang otomatis, telusuri pemicu, mesin pelaksana dan urutan perintah dalam sebuah workflow. Latihan baca YAML ini dapat dilakukan offline.",
-      "lab": "Baca contoh YAML tanpa menjalankannya. Cari event, job, jenis runner, action untuk checkout dan perintah uji. Bandingkan prediksi untuk push dan pull_request. Saat tiba di bab 5, bandingkan dengan M5.2.",
+      "lesson": "Pull request adalah usulan untuk menggabungkan perubahan kode. Kita bisa meminta GitHub Actions menjalankan tes saat usulan dibuka. Seluruh urutannya tertulis dalam satu file konfigurasi yang disebut workflow.",
+      "lab": "Baca contoh YAML di bawah tanpa menjalankannya. Tandai pemicu, nama job, runner dan perintah uji. Bayangkan seseorang membuka pull request, lalu bandingkan dengan push ke branch yang tidak memiliki pull request.",
       "example": "name: Pemeriksaan\non: [pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: bash scripts/ci.sh",
       "questions": [
         {
           "prompt": "Event apa yang memicu workflow bounty?",
           "correct": "pull_request",
           "wrong": "push",
-          "why": "Periksa bagian on pada YAML bounty, berbeda dari contoh M5.2."
+          "why": "Baris on berisi pull_request. Bagian jobs menjelaskan apa yang dijalankan setelah peristiwa itu terjadi."
         },
         {
           "prompt": "Ketik label runner dari YAML bounty.",
@@ -308,23 +326,25 @@
       ],
       "guide": [
         [
-          "Membaca YAML",
-          "Indentasi menentukan langkah milik job tertentu. runs-on memilih lingkungan. Checkout menempatkan kode pada ruang kerja runner agar langkah shell dapat membaca skrip."
+          "Kapan tes dimulai?",
+          "YAML memakai indentasi untuk mengelompokkan pengaturan. Mulai dari on untuk melihat peristiwa pemicu. Di bawah jobs, cari nama pekerjaan. Nilai runs-on memilih lingkungan komputer pelaksana yang disebut runner."
         ],
         [
-          "Hubungan job dan step",
-          "Step dalam satu job dijalankan berurutan di runner yang sama. Job lain dapat berjalan paralel dan mungkin memakai runner berbeda. Bila deploy membutuhkan hasil test, telusuri dependensi needs sebelum menyimpulkan urutan eksekusi."
+          "Apa yang dijalankan?",
+          "Baca daftar steps dari atas ke bawah. Langkah uses memakai action yang sudah tersedia. Di sini checkout mengambil kode proyek agar langkah run bisa menjalankan skrip Bash. Kedua langkah memakai ruang kerja yang sama."
         ]
       ],
       "commands": [
         [
-          "grep -n 'runs-on' contoh.yml",
-          "Jika disalin ke contoh.yml, temukan label lingkungan."
+          "bash scripts/ci.sh",
+          "Perintah yang akan dijalankan oleh runner setelah checkout. Cukup baca untuk latihan ini."
         ]
       ],
-      "goal": "Jika disalin ke contoh.yml, temukan label lingkungan.",
+      "goal": "Menelusuri langkah tes dalam file GitHub Actions",
       "topic": "Bedah workflow GitHub Actions",
-      "practice": "Telusuri alur dari pembukaan pull request sampai skrip diuji. Cari bagian yang berbeda bila pemicunya diganti menjadi push."
+      "practice": "Baca contoh YAML untuk menemukan peristiwa pemicu, mesin pelaksana dan urutan langkah tes. Kamu bisa berlatih tanpa akun GitHub.",
+      "verify": "Pemicu yang tertulis adalah pull_request. Job test memakai ubuntu-latest, mengambil kode lewat checkout lalu menjalankan bash scripts/ci.sh. Push biasa tanpa pull request tidak memicu contoh ini.",
+      "diagnose": "Jika kamu memilih test sebagai runner, periksa indentasi. test berada langsung di bawah jobs. Label mesin ada di baris runs-on."
     }
   ]
 }

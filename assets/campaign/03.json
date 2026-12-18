@@ -6,16 +6,16 @@
   "ending": "Balasan pertama membawa kunci galangan peti.",
   "source": "Python • python3 -m http.server --help",
   "tools": "Python 3, curl, dua terminal",
-  "setup": "Hentikan server dengan Ctrl+C di terminal pertama.",
+  "setup": "Jalankan server dari folder proyek di terminal A dan gunakan terminal B untuk mengirim permintaan. Jika perlu memulai ulang server, gunakan bagian pertama M3.1.",
   "quests": [
     {
       "id": "M3.1",
       "title": "Buka jalur",
       "requires": "B2",
       "minutes": 45,
-      "lesson": "Nila bisa membaca peta dari disk. Awak kapal membukanya lewat alamat web. Apakah keberadaan berkas di laptop sudah cukup untuk membuktikan layanan bisa diakses?",
+      "lesson": "Di bab pertama kita membaca log yang sudah dibuat. Sekarang kita akan membuat dua permintaan sendiri dan mengamati lognya. Python akan menyajikan isi folder public sebagai situs lokal. curl berperan sebagai klien yang meminta halaman.",
       "example": "# Terminal A\npython3 -m http.server 8080 --bind 127.0.0.1 --directory public\n\n# Terminal B\ncurl -i http://127.0.0.1:8080/health\ncurl -i http://127.0.0.1:8080/hilang",
-      "lab": "Mulai dari direktori proyek. Jalankan blok pertama di terminal A. Gunakan terminal B untuk permintaan berikutnya. Setelah mencoba menghentikan server dengan Ctrl+C di A, nyalakan lagi untuk latihan selanjutnya.",
+      "lab": "Jalankan bagian 1 di terminal A dan biarkan berjalan. Di terminal B, jalankan bagian 2. Cocokkan hasil curl dengan baris GET yang muncul di A. Tekan Ctrl+C di A, ulangi permintaan /health di B, lalu nyalakan lagi server di A untuk latihan selanjutnya.",
       "questions": [
         {
           "prompt": "Port mana dituju klien?",
@@ -40,8 +40,8 @@
       ],
       "guide": [
         [
-          "Ikuti perjalanan satu permintaan",
-          "Pada http://127.0.0.1:8080/health, http memilih cara komunikasi, 127.0.0.1 menunjuk mesin ini, 8080 memilih port, dan /health meminta satu sumber. Server yang kita jalankan memetakan path itu ke public/health. Nama folder public tidak ikut masuk URL."
+          "Membaca alamat web",
+          "URL adalah alamat yang digunakan klien. Dalam http://127.0.0.1:8080/health, http menentukan protokol, 127.0.0.1 menunjuk komputer ini dan 8080 adalah port server. Path /health meminta file health. Karena server dimulai dengan --directory public, file yang dibaca adalah public/health."
         ],
         [
           "Baca respons dari atas",
@@ -58,8 +58,8 @@
           "Periksa isi setelah baris kosong yang mengikuti header."
         ]
       ],
-      "goal": "Bedakan alamat tujuan, port, status HTTP dan isi respons dari satu permintaan.",
-      "verify": "Permintaan /health memberi 200 dan body ok. /hilang memberi 404 pada proyek latihan. Saat server mati, curl melaporkan kegagalan koneksi.",
+      "goal": "Membaca respons HTTP dengan curl",
+      "verify": "Untuk /health, curl menampilkan kode 200 dan isi ok. Untuk /hilang, kodenya 404. Keduanya tercatat di terminal A. Setelah server berhenti, koneksi gagal dan tidak ada kode HTTP baru.",
       "diagnose": "Jika keduanya memberi 404, periksa pwd dan ls public di terminal server. Jika alamat sudah terpakai, jangan hentikan layanan asing. Gunakan port kosong yang sama di kedua terminal."
     },
     {
@@ -67,9 +67,9 @@
       "title": "Nama di peta",
       "requires": "M3.1",
       "minutes": 45,
-      "lesson": "Kapal pertama memakai alamat angka. Kapal kedua memakai nama localhost. Hanya satu yang berhasil. Kamu mendapat satu kesempatan menguji dugaan sebelum mengubah konfigurasi.",
-      "example": "getent hosts localhost\ncurl -4 -v http://localhost:8080/health\ncurl -i http://127.0.0.1:8080/health\n\nset -o pipefail\ncurl -fsS --max-time 3 \"$1/health\" | grep -qx ok\n\nbash scripts/smoke.sh http://127.0.0.1:8080\necho $?\nbash scripts/smoke.sh http://127.0.0.1:8080/hilang\necho $?",
-      "lab": "Jalankan blok pertama di terminal klien. Simpan blok kedua sebagai scripts/smoke.sh. Jalankan blok ketiga di Bash dengan server bab ini aktif. Uji URL dasar yang sengaja diberi awalan path salah.",
+      "lesson": "localhost adalah nama yang biasanya menunjuk kembali ke komputer sendiri. Kita akan meminta file yang sama lewat localhost dan 127.0.0.1, lalu menyimpan pemeriksaan singkat ini sebagai skrip yang bisa dipakai lagi.",
+      "example": "getent hosts localhost\ncurl -4 -v http://localhost:8080/health\ncurl -i http://127.0.0.1:8080/health\n\n# Simpan sebagai scripts/smoke.sh\nset -o pipefail\ncurl -fsS --max-time 3 \"$1/health\" | grep -qx ok\n\nbash scripts/smoke.sh http://127.0.0.1:8080\necho $?\nbash scripts/smoke.sh http://127.0.0.1:8080/hilang\necho $?",
+      "lab": "Jalankan bagian 1 di terminal B. Cari alamat tujuan pada keluaran curl -v. Simpan bagian 2 sebagai scripts/smoke.sh dengan editor. Jalankan bagian 3 di terminal B. Sebelum mencoba URL kedua, tebak path yang akan diminta skrip.",
       "questions": [
         {
           "prompt": "Apakah localhost wajib memakai DNS publik?",
@@ -102,8 +102,12 @@
           "Pertama, apakah nama bisa ditemukan? Kedua, adakah proses menerima koneksi pada alamat dan port itu? Ketiga, apakah server mengirim isi yang diharapkan? Mengganti nama dengan IP menghilangkan satu variabel. Jangan mengubah port dan path pada saat yang sama."
         ],
         [
-          "Ubah pengamatan menjadi tes",
-          "curl -f membuat respons HTTP bermasalah seperti 404 menghasilkan kegagalan. -sS meredam pengukur kemajuan sambil menyisakan pesan kesalahan. --max-time membatasi waktu. grep -qx ok memeriksa keberadaan satu baris persis ok. pipefail membuat kesalahan di sisi kiri pipa ikut memengaruhi status."
+          "Membuat smoke test",
+          "Smoke test adalah uji singkat untuk memastikan fungsi dasar berjalan. Skrip kita menerima alamat dasar lewat $1 dan menambahkan /health. Opsi -f membuat curl gagal jika mendapat 404, -sS menyisakan pesan kesalahan dan --max-time 3 membatasi waktu permintaan dalam detik."
+        ],
+        [
+          "Memeriksa isi respons",
+          "Tanda | meneruskan keluaran curl ke grep. Opsi -x mencari satu baris yang seluruh isinya ok dan -q membuat grep cukup mengembalikan kode keluar. Dengan set -o pipefail, kegagalan curl juga membuat rangkaian perintah gagal."
         ]
       ],
       "commands": [
@@ -112,8 +116,8 @@
           "Periksa pemetaan nama oleh sistem lokal."
         ]
       ],
-      "goal": "Temukan lapisan yang gagal ketika nama dan alamat IP memberi hasil berbeda.",
-      "verify": "URL dasar yang benar menghasilkan status proses 0. URL dengan awalan /hilang menghasilkan nonnol. Gunakan keluaran curl -v untuk melihat alamat yang dicoba.",
+      "goal": "Menguji akses lewat nama komputer dan alamat IP",
+      "verify": "Jika kedua alamat bisa diakses, keduanya memberi isi ok. Skrip menghasilkan 0 untuk alamat dasar yang benar. Percobaan kedua meminta /hilang/health, menerima 404 dan menghasilkan kode selain nol.",
       "diagnose": "Jika localhost gagal tetapi IP berhasil, cocokkan keluarga alamat melalui curl -4 dan getent. Jika keduanya gagal, cek listener dan log terminal A dulu."
     },
     {
@@ -121,9 +125,9 @@
       "title": "Tiga pintu",
       "requires": "M3.2",
       "minutes": 90,
-      "lesson": "Pisahkan resolusi nama, sambungan TCP dan respons HTTP. Bandingkan pesan kegagalan.",
-      "example": "curl -i http://127.0.0.1:8080/hilang\ncurl -i http://127.0.0.1:8099/health",
-      "lab": "Bandingkan nama yang tidak dikenali, port tanpa listener dan path yang tidak ada. Catat kapan respons HTTP benar-benar diterima.",
+      "lesson": "Pesan “situs tidak bisa dibuka” bisa muncul di beberapa tahap. Untuk menentukan bagian mana yang perlu diperiksa, lihat sejauh mana curl berhasil mengirim permintaan.",
+      "example": "curl --noproxy '*' --max-time 5 -i http://suar.invalid:8080/health\n\ncurl --noproxy '*' -i http://127.0.0.1:8099/health\n\ncurl --noproxy '*' -i http://127.0.0.1:8080/hilang",
+      "lab": "Pastikan server Python berjalan di 8080 dan port 8099 kosong. Coba nama khusus yang tidak terdaftar, port kosong, lalu path yang tidak ada. Opsi --noproxy mengirim permintaan langsung agar hasilnya tidak berasal dari perantara.",
       "questions": [
         {
           "prompt": "Nama tidak dikenal. Sudah ada respons HTTP?",
@@ -160,8 +164,12 @@
       ],
       "guide": [
         [
-          "Urutan diagnosis",
-          "Kesalahan nama terjadi sebelum koneksi. Port kosong bisa menolak koneksi. Setelah koneksi berhasil, server masih dapat menolak path. Bandingkan keluaran berikut ketika server aktif."
+          "Sebelum server menerima permintaan",
+          "Jika nama komputer tidak bisa diterjemahkan menjadi alamat IP, curl melaporkan Could not resolve host. Jika alamat diketahui tetapi tidak ada proses yang menerima koneksi di port tujuan, kamu bisa melihat Connection refused. Keduanya terjadi sebelum ada respons HTTP."
+        ],
+        [
+          "Setelah server menjawab",
+          "Kode 404 berasal dari server yang sudah menerima permintaan HTTP. Bandingkan terminal A dan B. Dari tiga percobaan, hanya permintaan yang sampai ke server Python yang menghasilkan baris GET di sana."
         ]
       ],
       "commands": [
@@ -170,16 +178,18 @@
           "Minta path yang memang tidak ada."
         ]
       ],
-      "goal": "Minta path yang memang tidak ada."
+      "goal": "Membedakan kegagalan nama, koneksi, dan halaman",
+      "verify": "Nama .invalid gagal ditemukan, koneksi ke 8099 ditolak, lalu /hilang di 8080 mendapat 404. Hanya percobaan terakhir yang menghasilkan kode HTTP dari server latihan.",
+      "diagnose": "Jika 8099 menjawab, periksa ss -ltn dan pilih port lokal lain yang kosong. Jika 8080 juga menolak koneksi, periksa dulu proses Python di terminal A."
     },
     {
       "id": "B3",
       "title": "Sirene 404",
       "requires": "D3",
       "minutes": 60,
-      "lesson": "GET /heath menghasilkan 404. Catatan penjaga menyebut /health. Tes ulang dengan URL dasar tanpa garis miring akhir.",
-      "example": "bash scripts/smoke.sh http://127.0.0.1:8080",
-      "lab": "Penjaga ingin me-restart server. Buktikan server menjawab di port yang tepat, koreksi path pemeriksa yang salah dan tunjukkan uji gagal lalu lulus. Kunci galangan tiba bersama balasan pertama.",
+      "lesson": "Pemeriksa meminta /heath dan mendapat 404. Halaman lain di server yang sama masih bisa dibuka. Sebelum memulai ulang server, cocokkan path yang diminta dengan file yang tersedia.",
+      "example": "ls public\ncurl -i http://127.0.0.1:8080/heath\n\ncurl -i http://127.0.0.1:8080/health\nbash scripts/smoke.sh http://127.0.0.1:8080\necho $?",
+      "lab": "Jalankan bagian 1 di terminal B. Tentukan huruf yang hilang sebelum mencoba bagian 2. Lihat kedua permintaan di terminal A. Setelah selesai dengan bab ini, hentikan server Python dengan Ctrl+C di A.",
       "questions": [
         {
           "prompt": "GET /heath 404. Periksa dulu apa?",
@@ -216,8 +226,12 @@
       ],
       "guide": [
         [
-          "Kesalahan satu huruf",
-          "Bandingkan baris permintaan di terminal server dan nama berkas di public. Uji ulang dari klien yang sama sehingga hanya path yang berubah."
+          "Mencari perbedaan kecil",
+          "Opsi --directory public membuat setiap nama file di public bisa diminta dari alamat dasar server. Bandingkan huruf demi huruf pada baris GET di terminal A dengan keluaran ls public."
+        ],
+        [
+          "Menguji satu perubahan",
+          "Pertahankan alamat IP dan port. Ubah hanya path yang diminta. Setelah mendapat respons, periksa isi dan kode HTTP, lalu gunakan skrip smoke.sh untuk mengulang pemeriksaan."
         ]
       ],
       "commands": [
@@ -226,16 +240,18 @@
           "Periksa ejaan nama berkas."
         ]
       ],
-      "goal": "Periksa ejaan nama berkas."
+      "goal": "Memperbaiki alamat pemeriksaan yang menghasilkan 404",
+      "verify": "Permintaan /heath mendapat 404. Perbaikan ke /health menghasilkan 200 dengan isi ok. Smoke test menghasilkan 0 tanpa perlu memulai ulang server.",
+      "diagnose": "Jika /health masih memberi 404, cek folder tempat server dijalankan. Jika curl berhasil tetapi skrip gagal, cek apakah argumen skrip hanya berisi alamat dasar tanpa /health."
     },
     {
       "id": "S3",
       "title": "Peta paket",
       "requires": "M3.2",
       "minutes": 30,
-      "lesson": "Klien menerjemahkan nama, membuka koneksi lalu meminta path.",
-      "example": "curl -v http://localhost:8080/index.html",
-      "lab": "Gambar jalur dari klien ke berkas yang dilayani.",
+      "lesson": "Ketika membuka halaman, klien mengirim permintaan dan server menjawabnya. Mode verbose pada curl memperlihatkan kedua arah komunikasi itu dalam satu tampilan.",
+      "example": "curl -4 -v http://localhost:8080/index.html",
+      "lab": "Gunakan server Python dari M3.1. Jalankan contoh dan tulis urutannya dari koneksi, metode permintaan, path, hingga status respons. Gunakan contoh lokal agar tidak perlu menyalin header pribadi.",
       "questions": [
         {
           "prompt": "Apa yang terjadi sebelum permintaan HTTP biasa?",
@@ -260,8 +276,12 @@
       ],
       "guide": [
         [
-          "Membaca jejak curl",
-          "Pada mode verbose, tanda lebih besar menunjukkan data permintaan. Tanda lebih kecil mendahului data respons. Jangan membagikan header autentikasi."
+          "Membaca tanda di awal baris",
+          "Baris bertanda * berisi informasi dari curl, termasuk alamat yang dicoba. Tanda > menunjukkan apa yang dikirim klien. Misalnya, > GET /index.html berarti klien meminta halaman tersebut."
+        ],
+        [
+          "Menemukan jawaban server",
+          "Baris bertanda < menampilkan status dan header dari server. Cari kode 200, lalu lihat isi HTML yang menyusul. Jika membandingkan dengan log server, cari metode dan path yang sama."
         ]
       ],
       "commands": [
@@ -270,7 +290,9 @@
           "Amati metode permintaan pada baris keluar."
         ]
       ],
-      "goal": "Amati metode permintaan pada baris keluar."
+      "goal": "Membedakan permintaan dan respons pada keluaran curl",
+      "verify": "Setelah koneksi terbuka, terlihat GET /index.html, respons 200, lalu HTML berisi Rute Nara.",
+      "diagnose": "Jika baris bertanda > dan < tidak tampak, pastikan -v disertakan dan keluaran stderr tetap tampil di terminal."
     }
   ]
 }

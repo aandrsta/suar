@@ -5,26 +5,26 @@
   "story": "Kalau lampunya hijau, kenapa kapal terakhir berputar balik? Periksa buku piket, Penjaga.",
   "ending": "Di bawah sakelar ada dua peta bertanggal sama. Bawa keduanya ke arsip.",
   "source": "Bash • man bash",
-  "tools": "Bash, grep, awk, Python 3, ps, ss, curl",
-  "setup": "Gunakan ~/projects/devops-notes-api atau folder lab yang sudah kamu pakai. Untuk percobaan pertama gunakan folder kosong.",
+  "tools": "Bash dan grep untuk MQ-1. Latihan berikutnya juga memakai awk, Python 3, ps, ss dan curl.",
+  "setup": "Buka terminal Bash di Linux. Mulai dengan folder kosong untuk MQ-1. Selanjutnya, jalankan perintah dari folder proyek yang sama.",
   "quests": [
     {
       "id": "M1.1",
       "title": "Buku piket",
       "requires": null,
       "minutes": 25,
-      "lesson": "Nila menerima dua kabar. Penjaga melihat lampu hijau pukul 07.10. Satu menit kemudian nakhoda gagal membuka peta. Bagaimana keduanya bisa benar?",
-      "example": "mkdir -p ~/projects/devops-notes-api\ncd ~/projects/devops-notes-api\npwd\nls -la\n\n# Hanya di direktori latihan kosong\nmkdir -p public scripts notes\nprintf 'ok\\n' > public/health\nprintf '<h1>Rute Nara — v1</h1>\\n' > public/index.html\nprintf '07:10 GET /health 200\\n07:11 GET /index.html 404\\n' > watch.log\ngrep '404' watch.log\ngrep -c 404 watch.log",
-      "lab": "Buat ulang catatan giliran malam dalam folder kosong. Perintah printf dengan > menulis ulang file, jadi cek isi direktori sebelum menjalankan bagian kedua. Baca watch.log utuh, lalu bandingkan dua perintah grep.",
+      "lesson": "Suar adalah situs yang dipakai nakhoda untuk melihat peta pelabuhan. Saat nakhoda membuka peta, browser meminta halaman /index.html dari server.\n\nDi pos jaga, program otomatis meminta /health untuk mengecek apakah server merespons. Jika berhasil, lampu indikator menyala hijau.\n\nServer mencatat kedua permintaan itu dalam log. Dari catatan ini, kita bisa melihat permintaan mana yang gagal.",
+      "example": "# Siapkan folder dan periksa isinya\nmkdir -p ~/projects/devops-notes-api\ncd ~/projects/devops-notes-api\npwd\nls -la\n\n# Salin dan baca log contoh\nprintf '07:10 GET /health 200\\n07:11 GET /index.html 404\\n' > watch.log\ncat watch.log\n\n# Cari baris 404, lalu hitung\ngrep '404' watch.log\ngrep -c '404' watch.log\n\n# Siapkan situs untuk latihan berikutnya\nmkdir -p public scripts notes\nprintf 'ok\\n' > public/health\nprintf '<h1>Rute Nara — v1</h1>\\n' > public/index.html\nls -la public",
+      "lab": "Buka terminal Linux di laptop dan jalankan bagian 1. Lanjutkan hanya jika folder latihan kosong (ls -la hanya menampilkan . dan ..). Bagian 2 membuat log contoh. Baca kedua barisnya, lalu tebak keluaran dua perintah di bagian 3. Bagian 4 menyiapkan file situs untuk latihan berikutnya.",
       "questions": [
         {
-          "prompt": "Rute mana yang hilang pada 07:11?",
+          "prompt": "Path mana yang mendapat respons 404 pada pukul 07:11?",
           "correct": "/index.html",
           "wrong": "/health",
-          "why": "Baris 404 menunjuk halaman peta."
+          "why": "Baris kedua mencatat GET /index.html. Pemeriksaan /health punya baris dan hasil sendiri."
         },
         {
-          "prompt": "Berapa baris ditemukan grep -c '404' watch.log?",
+          "prompt": "Berapa baris yang cocok dengan perintah grep -c '404' watch.log?",
           "correct": "1",
           "wrong": "2",
           "why": "Hanya permintaan index.html yang menghasilkan 404.",
@@ -44,22 +44,26 @@
       ],
       "guide": [
         [
-          "Lokasi dulu, baru isi",
-          "Terminal membuka shell yang membaca perintahmu. Setiap shell punya direktori kerja. Coba tebak apakah public/health dan /public/health menunjuk file yang sama. Yang pertama dicari dari lokasi yang ditunjukkan pwd. Yang kedua selalu dimulai dari akar sistem. Jika kamu ada di folder proyek, gunakan bentuk pertama."
+          "Apa arti dua baris ini?",
+          "07:10 GET /health 200\n07:11 GET /index.html 404\n\nSetiap baris mencatat satu permintaan. Pukul 07:10, pemeriksa meminta data (GET) dari /health. Bagian alamat yang diminta disebut path. Angka terakhir adalah kode respons HTTP yang menjelaskan hasil permintaan. Kode 200 berarti berhasil.\n\nDi baris kedua, kode 404 berarti server tidak menemukan halaman yang diminta. Lihat path sebelum angka 404. Apa yang sedang dibuka saat itu?"
         ],
         [
-          "Baca satu baris sebagai kejadian",
-          "Catatan lama berbunyi “07:10 GET /health 200” dan “07:11 GET /index.html 404”. Baca dari kiri ke kanan. Ada waktu, aksi klien, path yang diminta dan jawaban server. GET meminta data. Status 200 menunjukkan permintaan itu berhasil. Status 404 berarti sumber yang diminta tidak ditemukan. Dua permintaan itu memakai path berbeda."
+          "Mencari baris tertentu",
+          "Terminal adalah tempat kamu mengetik perintah dan membaca hasilnya. Program yang menjalankan perintah itu disebut shell. Di sini kita memakai Bash.\\n\\nPerintah cat watch.log menampilkan seluruh isi file. Kalau log berisi ribuan baris, gunakan grep '404' watch.log untuk melihat baris yang memuat teks 404. Opsi -c mengganti daftar baris dengan jumlahnya.\n\nPada contoh ini, 404 hanya muncul di kolom status. Jika angka itu juga ada di nama halaman, grep '404' akan menghitung baris itu juga."
         ],
         [
-          "Memilah ratusan baris",
-          "cat mengirim isi file ke keluaran standar. grep memilih baris yang mengandung pola. Coba cat watch.log | grep 404. Tanda pipa menghubungkan keluaran cat ke masukan grep. Untuk satu berkas, grep 404 watch.log memberi hasil yang sama. Tambahkan -c ketika kamu hanya perlu jumlah baris yang cocok."
+          "Menyiapkan folder latihan",
+          "mkdir -p membuat folder beserta folder induk yang diperlukan. cd memindahkanmu ke folder itu. Tanda ~ mewakili folder rumahmu. Cek lokasi dengan pwd dan lihat isinya dengan ls -la.\n\nNanti kita akan menyimpan halaman situs di public, program kecil di scripts, dan catatan di notes. Di laptop, public/health berarti file health di dalam folder public. Ketika situs dijalankan, file ini bisa diminta lewat /health."
+        ],
+        [
+          "Menulis data contoh",
+          "printf menulis teks. Di dalam format printf, \\n memulai baris baru. Tanda > mengarahkan tulisan ke file dan mengganti isi lama jika file sudah ada. Kita akan menyalin dua kejadian tadi ke watch.log supaya kamu bisa berlatih tanpa menjalankan server."
         ]
       ],
       "commands": [
         [
           "pwd",
-          "Periksa posisi terminal."
+          "Tampilkan lokasi folder kerja saat ini."
         ],
         [
           "ls -la public",
@@ -78,26 +82,26 @@
           "Hitung baris yang mengandung status 404 pada log contoh."
         ]
       ],
-      "goal": "Temukan permintaan yang gagal dan jelaskan apa yang belum bisa disimpulkan dari log.",
-      "topic": "Linux CLI & Text-Fu",
-      "practice": "Temukan permintaan yang gagal dan jelaskan apa yang belum bisa disimpulkan dari log.",
-      "verify": "Filter menampilkan satu permintaan /index.html. Angka 1 dari grep -c menghitung baris, bukan jumlah kapal. File yang kamu buat sekarang belum pernah diuji lewat HTTP.",
-      "diagnose": "Jika muncul No such file, jalankan pwd dan ls -la. Jika berkas ada tetapi tidak ada baris yang cocok, buka cat watch.log dan cocokkan pola. Mengulang instalasi server tidak akan mengubah catatan lama."
+      "goal": "Membaca log web dan mencari permintaan yang gagal dengan grep",
+      "topic": "Terminal Linux dan log web",
+      "practice": "Baca dua baris log, lalu gunakan grep untuk menemukan dan menghitung permintaan yang mendapat respons 404.",
+      "verify": "grep menampilkan “07:11 GET /index.html 404”. Dengan -c, hasilnya 1. Pemeriksaan /health berhasil semenit sebelumnya. Itu sebabnya lampu bisa hijau meski peta gagal dibuka. Log ini belum menjelaskan penyebab 404 atau apakah peta sudah bisa dibuka sekarang.",
+      "diagnose": "Jika watch.log tidak ditemukan, cek lokasi dengan pwd dan cari file dengan ls -la. Jika grep tidak menampilkan apa pun, jalankan cat watch.log dan periksa apakah angka 404 ada di akhir baris kedua."
     },
     {
       "id": "M1.2",
       "title": "Suara shell",
       "requires": "M1.1",
       "minutes": 55,
-      "lesson": "Setiap pergantian jaga, Nila membaca file yang sama. Ia ingin satu perintah yang dapat dipakai manusia dan program lain. Apa yang harus dilaporkan saat file kosong?",
-      "example": "#!/usr/bin/env bash\nfile=\"$1\"\nif [ -r \"$file\" ] && awk 'NR==1 && $0==\"ok\" {hit=1} END {exit !(hit && NR==1)}' \"$file\"; then\n  exit 0\nfi\nexit 1\n\n# Terminal, setelah file skrip tersimpan\nls -l scripts/check-file.sh\nchmod u+x scripts/check-file.sh\nls -l scripts/check-file.sh\n./scripts/check-file.sh public/health\necho $?\nprintf 'rusak\\n' > notes/bad\n./scripts/check-file.sh notes/bad\necho $?",
-      "lab": "Simpan blok pertama lewat editor sebagai scripts/check-file.sh. Jalankan blok berikutnya di terminal dari root proyek. Catat izin pemilik dan angka dari echo $? sebelum mencoba data rusak.",
+      "lesson": "Di latihan sebelumnya, kita menulis ok di public/health. Bagaimana cara mengecek isinya tanpa membuka file setiap kali? Kita akan menulis skrip Bash yang hanya menerima satu baris bertuliskan ok. Hasilnya bisa dibaca oleh program lain.",
+      "example": "#!/usr/bin/env bash\n# Simpan sebagai scripts/check-file.sh\nfile=\"$1\"\nif [ -r \"$file\" ] && awk '\n  NR == 1 && $0 == \"ok\" { hit = 1 }\n  END { exit !(hit && NR == 1) }\n' \"$file\"; then\n  exit 0\nfi\nexit 1\n\n# Terminal, setelah file skrip tersimpan\nbash scripts/check-file.sh public/health\necho $?\nls -l scripts/check-file.sh\nchmod u+x scripts/check-file.sh\nls -l scripts/check-file.sh\n\n# Bandingkan file valid dan file rusak\n./scripts/check-file.sh public/health\necho $?\nprintf 'rusak\\n' > notes/bad\n./scripts/check-file.sh notes/bad\necho $?",
+      "lab": "Simpan bagian 1 sebagai scripts/check-file.sh di editor teks. Jalankan bagian 2 di terminal dan bandingkan izin pemilik sebelum dan sesudah chmod. Bagian 3 membuat file notes/bad untuk menguji jalur gagal. Bandingkan dua angka dari echo $?.",
       "questions": [
         {
-          "prompt": "Status yang cocok untuk file rusak?",
+          "prompt": "Kode keluar berapa yang diberikan skrip saat memeriksa notes/bad?",
           "correct": "1",
           "wrong": "0",
-          "why": "Nol menandakan sukses bagi pemanggil."
+          "why": "File notes/bad berisi rusak. Skrip mencapai exit 1 karena isi file tidak cocok dengan ok."
         },
         {
           "prompt": "Setelah chmod u+x, huruf apa yang muncul di posisi eksekusi pemilik?",
@@ -116,20 +120,20 @@
       ],
       "guide": [
         [
-          "Siapa boleh melakukan apa?",
-          "Pada keluaran ls -l, contoh -rw-r----- berarti file biasa, pemilik boleh membaca dan menulis, grup hanya membaca, pengguna lain tak mendapat izin. Tiga posisi di setiap kelompok berarti baca (r), tulis (w), dan eksekusi (x). Untuk direktori, x berarti boleh melintasinya. chmod u+x hanya menambah izin eksekusi pemilik."
+          "Membaca hasil perintah",
+          "Skrip adalah file berisi perintah yang dijalankan berurutan. Saat skrip selesai, Bash menyimpan kode keluarnya di $?. Angka 0 berarti berhasil. Skrip kita memakai 1 untuk menandai kegagalan. Jalankan echo $? tepat setelah skrip, karena perintah berikutnya akan mengganti nilai itu."
         ],
         [
-          "Dua cara menjalankan skrip",
-          "bash scripts/check-file.sh meminta Bash membaca file. Saat kamu memakai ./scripts/check-file.sh, Linux memeriksa izin eksekusi dan baris pertama yang diawali #! untuk memilih interpreter. Isi skrip sama. Cara memulainya yang berbeda. Coba kedua cara sebelum dan sesudah menambahkan x."
+          "Memberi nama file ke skrip",
+          "Dalam bash scripts/check-file.sh public/health, Bash membaca skrip check-file.sh. Teks public/health menjadi argumen pertamanya, yaitu $1. Baris file=\"$1\" menyimpan nama itu. Tanda kutip menjaga nama seperti \"data uji\" tetap utuh."
         ],
         [
-          "Argumen dan status di Bash",
-          "Jalankan bash scripts/check-file.sh public/health. Nama berkas public/health diterima skrip sebagai $1. Kutip \"$1\" agar path berspasi tetap satu argumen. Dalam kondisi if, perintah yang keluar dengan status 0 dianggap berhasil. Angka selain nol mengarahkan alur ke cabang gagal."
+          "Mengikuti keputusan skrip",
+          "Bash menjalankan bagian setelah then jika kondisi if berhasil. Tes [ -r \"$file\" ] memeriksa apakah file bisa dibaca. Tanda && berarti jalankan pemeriksaan berikutnya hanya jika tes tadi berhasil.\n\nawk membaca file baris demi baris. NR menghitung baris dan $0 berisi teks satu baris. Jika baris pertama berisi ok, awk menandainya dengan hit=1. Saat mencapai END, awk hanya berhasil jika tanda itu ada dan jumlah baris tepat satu. Tanda ! membalik nilai kondisi itu menjadi kode keluar 0 saat kedua syarat terpenuhi. Bash lalu menjalankan exit 0. Jika salah satu tes gagal, Bash mencapai exit 1."
         ],
         [
-          "Telusuri pemeriksa",
-          "Kondisi -r mengecek keterbacaan. Operator && meneruskan ke awk hanya jika pemeriksaan pertama sukses. awk melihat satu baris setiap kali. NR adalah nomor baris dan $0 adalah baris utuh. Pada akhir input, hit harus bernilai benar dan jumlah baris tepat satu. Coba ramalkan hasilnya untuk dua baris ok."
+          "Menjalankan file secara langsung",
+          "Dengan bash scripts/check-file.sh, Bash cukup bisa membaca skrip. Untuk menjalankannya lewat ./scripts/check-file.sh, pemilik perlu izin eksekusi. Baris #! di awal file memberi tahu sistem untuk memakai Bash.\n\nPada keluaran ls -l, tiga karakter setelah tanda jenis file menunjukkan izin pemilik. Misalnya rw- berarti bisa membaca dan menulis. chmod u+x menambah izin menjalankan sehingga menjadi rwx. Kelompok berikutnya menunjukkan izin grup dan pengguna lain."
         ]
       ],
       "commands": [
@@ -150,11 +154,11 @@
           "Baca status tepat setelah pemeriksa selesai."
         ]
       ],
-      "goal": "Tulis pemeriksa Bash yang mengembalikan status berbeda untuk berkas sehat dan rusak.",
-      "topic": "Permissions & Bash",
-      "practice": "Tulis pemeriksa Bash yang mengembalikan status berbeda untuk berkas sehat dan rusak.",
-      "verify": "Setelah chmod, ada x di kelompok pemilik. File valid menghasilkan 0 dan file rusak menghasilkan 1. Skrip boleh diam selama status keluar benar.",
-      "diagnose": "Jika muncul Permission denied, bedakan izin menjalankan skrip dan izin membaca data. Periksa ls -l untuk keduanya. Bila status selalu 0, pastikan echo $? langsung mengikuti pemeriksa."
+      "goal": "Membuat skrip Bash untuk memeriksa isi file",
+      "topic": "Izin file dan skrip Bash",
+      "practice": "Jalankan skrip sebelum dan sesudah memberi izin eksekusi. Bandingkan kode keluar untuk dua file dengan isi berbeda.",
+      "verify": "Pada izin pemilik ada huruf x. Pemeriksaan public/health menghasilkan 0 dan notes/bad menghasilkan 1. Keduanya bisa selesai tanpa mencetak pesan.",
+      "diagnose": "Jika muncul Permission denied, periksa izin skrip dengan ls -l dan coba jalankan lewat bash. Jika file yang benar juga gagal, cek cat public/health. Spasi tambahan atau baris kosong ikut diperiksa."
     },
     {
       "id": "M1.3",
@@ -162,17 +166,17 @@
       "title": "Environment, proses & port lokal",
       "requires": "M1.2",
       "minutes": 60,
-      "lesson": "Nila menjalankan dua salinan suar. Yang pertama melayani dermaga. Yang kedua hanya boleh dipakai untuk latihan. Kamu perlu tahu nilai apa yang diterima salinan kedua dan cara menghentikannya tanpa memadamkan yang pertama.",
-      "lab": "Gunakan satu terminal Bash di folder proyek. Prediksi keluaran kedua child sebelum mengeksekusi blok pertama. Periksa port 8000. Jika terpakai, pilih port kosong dan ganti angkanya di setiap blok. Tunggu server siap, lalu bandingkan PID pada jobs, ps dan ss. Jalankan bagian terakhir hanya bila identitasnya cocok.",
-      "example": "# 1. Bandingkan parent dan child\n(\n  unset APP_ENV\n  APP_ENV=staging\n  bash -c 'echo \"${APP_ENV:-kosong}\"'\n  export APP_ENV\n  echo \"$APP_ENV\"\n  bash -c 'echo \"$APP_ENV\"'\n  env | grep '^APP_ENV='\n  unset APP_ENV\n)\n\n# 2. Telusuri PATH tanpa mengubah shell utama\n(\n  echo \"$PATH\"\n  export PATH=\"$PATH:$HOME/.local/bin\"\n  command -v python || command -v python3\n)\n\n# 3. Cek port sebelum menyalakan server\nss -tulpn 'sport = :8000'\n\n# Lanjut hanya jika port kosong dan public tersedia\npython3 -m http.server 8000 --bind 127.0.0.1 --directory public &\nlab_pid=$!\njobs -l\n\n# Tunggu server siap, lalu periksa\nps -p \"$lab_pid\" -o user,pid,%cpu,%mem,stat,comm\nss -tulpn 'sport = :8000'\ncurl -i http://127.0.0.1:8000/health\n\n# 4. Pastikan PID server sama dengan $lab_pid\n# Hentikan hanya job Python milik lab ini\nkill -TERM \"$lab_pid\"\nwait \"$lab_pid\"\nss -tulpn 'sport = :8000'",
+      "lesson": "Saat kamu menjalankan server dari terminal, Bash memulai proses baru. Bagaimana proses itu menerima pengaturan dari Bash? Setelah server berjalan, bagaimana kita tahu proses mana yang menjawab permintaan ke /health?",
+      "lab": "Gunakan satu terminal Bash di folder proyek. Bandingkan keluaran kedua Bash anak, lalu lihat cara shell menemukan Python. Jika port 8000 sudah dipakai, pilih port kosong dan sesuaikan semua contoh. Jalankan server, tunggu hingga siap, lalu cocokkan nomor proses (PID) pada jobs, ps dan ss. Hentikan hanya proses latihan yang sudah kamu kenali.",
+      "example": "# 1. Bandingkan Bash induk dan anak\n(\n  unset APP_ENV\n  APP_ENV=staging\n  bash -c 'echo \"${APP_ENV:-kosong}\"'\n  export APP_ENV\n  echo \"$APP_ENV\"\n  bash -c 'echo \"$APP_ENV\"'\n  env | grep '^APP_ENV='\n  unset APP_ENV\n)\n\n# 2. Telusuri PATH tanpa mengubah shell utama\n(\n  echo \"$PATH\"\n  export PATH=\"$PATH:$HOME/.local/bin\"\n  command -v python || command -v python3\n)\n\n# 3. Cek port sebelum menyalakan server\nss -tulpn 'sport = :8000'\n\n# 4. Lanjut hanya jika port kosong dan public tersedia\npython3 -m http.server 8000 --bind 127.0.0.1 --directory public &\nlab_pid=$!\njobs -l\n\n# 5. Tunggu server siap, lalu periksa\nps -p \"$lab_pid\" -o user,pid,%cpu,%mem,stat,args\nss -tulpn 'sport = :8000'\ncurl -i http://127.0.0.1:8000/health\n\n# 6. Pastikan PID server sama dengan $lab_pid\n# Hentikan hanya job Python milik lab ini\nkill -TERM \"$lab_pid\"\nwait \"$lab_pid\"\nss -tulpn 'sport = :8000'",
       "guide": [
         [
-          "Konfigurasi sampai ke siapa?",
-          "Environment variable adalah pasangan nama dan nilai. Pada APP_ENV=staging, nama variabelnya APP_ENV dan nilainya staging. Development dipakai untuk mengubah kode, staging untuk menguji calon rilis, production untuk melayani pengguna. Program yang sama dapat membaca konfigurasi berbeda. Aplikasi bisa memakai nilai APP_ENV saat memilih berkas konfigurasi, jika pengembangnya memang menyediakan mekanisme itu."
+          "Dari Bash ke proses anak",
+          "Jalankan bash -c untuk membuka Bash baru dan menjalankan satu perintah di dalamnya. Bash asal disebut proses induk, sedangkan Bash baru adalah proses anak. Keduanya punya variabel sendiri.\n\nMisalnya, APP_ENV=staging menyimpan teks staging di Bash asal. Aplikasi bisa memakai nilai ini untuk memilih pengaturan pengujian (staging) atau layanan pengguna (production). Di latihan ini Bash anak hanya mencetak nilainya."
         ],
         [
-          "Kapan nilai disalin?",
-          "Tulis APP_ENV=staging di Bash setelah unset APP_ENV. Shell itu mengenal namanya. Bash baru yang kamu jalankan hanya menerima variabel yang diekspor. export APP_ENV membuat nilai tersedia bagi proses anak berikutnya. Anak yang sudah berjalan tetap memakai salinan lama. Tanda kurung di lab membuat subshell agar percobaan tidak mengubah sesi utama."
+          "Apa yang berubah setelah export?",
+          "Variabel yang diekspor menjadi bagian dari environment, kumpulan pengaturan yang disalin saat proses baru dimulai. Sebelum export APP_ENV, Bash anak memakai kata “kosong” sebagai nilai cadangan dari ekspresi ${APP_ENV:-kosong}. Setelah export, anak berikutnya menerima staging. Anak yang sudah berjalan tetap memakai salinan lama. Tanda kurung membatasi perubahan pada sesi Bash sementara."
         ],
         [
           "Mengapa memisahkan konfigurasi?",
@@ -184,19 +188,19 @@
         ],
         [
           "Proses dan identitasnya",
-          "Program Python tersimpan di disk. Setiap kali dijalankan, ada proses dengan PID sendiri. Tanpa &, proses foreground biasanya menahan prompt. Dengan &, kamu bisa mengetik lagi. Simpan $! segera setelah memulai server. jobs -l melihat job pada shell yang sama. ps menunjukkan pemilik, PID, persentase CPU dan memori serta status. S berarti sedang menunggu, R siap berjalan atau sedang berjalan."
+          "Setiap kali kamu menjalankan Python, sistem memberi proses itu nomor pengenal (PID). Tanda & di akhir perintah menjalankan server di latar belakang sehingga kamu bisa langsung mengetik perintah lain. Bash menyimpan PID proses latar terakhir di $!. Salin segera ke lab_pid.\n\nGunakan jobs -l untuk melihat pekerjaan yang dimulai dari Bash ini. Dengan ps, periksa pemilik, PID, pemakaian CPU dan memori, status serta perintah yang dijalankan. S berarti sedang menunggu dan R berarti berjalan atau siap berjalan."
         ],
         [
-          "Alamat, protokol dan port",
-          "Bayangkan dua layanan di alamat sama. Nomor port membedakan tujuan untuk suatu protokol. TCP menyediakan aliran berurutan dan pengiriman ulang. UDP mengirim datagram yang dapat hilang atau tiba terbalik. SSH biasanya memakai TCP 22, HTTP TCP 80, HTTPS TCP 443 dan DNS bisa memakai TCP atau UDP 53. Karena protokol berbeda, TCP dan UDP bisa memakai angka port sama."
+          "Alamat dan port server",
+          "Server web adalah program yang menjawab permintaan. Di http://127.0.0.1:8000/health, alamat 127.0.0.1 menunjuk komputer ini, 8000 memilih port dan /health memilih data yang diminta. Server Python di lab memakai TCP. Saat server siap menerima koneksi, ss menampilkan status LISTEN. Proses yang menunggu koneksi di port itu disebut listener.\n\nTCP mengirim data secara berurutan dan mengulang pengiriman yang hilang. UDP mengirim paket tanpa jaminan urutan atau pengiriman ulang. Keduanya bisa memakai nomor port yang sama."
         ],
         [
           "Siapa yang dapat menghubungi server?",
-          "127.0.0.1 membatasi server ke loopback IPv4 perangkat ini. Binding 0.0.0.0 mencakup semua antarmuka IPv4 lokal, termasuk jaringan lain bila firewall mengizinkan. Di lab gunakan loopback. Pada keluaran ss, cari alamat lokal, nomor port, lalu PID proses. Detail PID milik pengguna lain mungkin tersembunyi."
+          "127.0.0.1 membatasi server ke loopback IPv4 perangkat ini. Binding 0.0.0.0 mencakup semua antarmuka IPv4 lokal, termasuk jaringan lain bila firewall mengizinkan. Di lab gunakan loopback. Pada keluaran ss, cari alamat lokal, nomor port, lalu PID proses. Detail PID milik pengguna lain mungkin tersembunyi. Gunakan curl -i untuk meminta /health dan melihat kode HTTP beserta isi respons."
         ],
         [
           "Hentikan proses yang tepat",
-          "kill mengirim sinyal. SIGTERM memberi program kesempatan menutup file dan koneksi. SIGKILL memaksa berhenti tanpa kesempatan itu. Untuk lab ini cukup SIGTERM. PID dapat digunakan ulang. Pastikan job masih aktif dan PID listener cocok dengan proses latihan sebelum mengirim sinyal."
+          "Perintah kill PID secara bawaan mengirim sinyal SIGTERM. SIGTERM memberi program kesempatan menutup file dan koneksi. SIGKILL memaksa berhenti tanpa kesempatan itu. wait menunggu proses anak selesai. PID dapat digunakan ulang. Pastikan job masih aktif dan PID listener cocok dengan proses latihan sebelum mengirim sinyal."
         ]
       ],
       "commands": [
@@ -257,17 +261,17 @@
           "Batasi ke port lokal 8000."
         ]
       ],
-      "goal": "Lacak satu layanan dari konfigurasi shell sampai port yang dipakainya.",
+      "goal": "Menelusuri proses yang memakai port lokal",
       "questions": [
         {
-          "prompt": "Setelah unset dan penetapan lokal, kata apa yang dicetak child pertama sebelum export?",
+          "prompt": "Sebelum export, kata apa yang dicetak oleh Bash anak pertama?",
           "correct": "kosong",
           "wrong": "staging",
           "why": "Shell anak pertama memakai nilai cadangan karena APP_ENV belum diekspor.",
           "input": true
         },
         {
-          "prompt": "Setelah export, ketik nilai APP_ENV yang dicetak child kedua.",
+          "prompt": "Setelah export, nilai APP_ENV apa yang dicetak Bash anak kedua?",
           "correct": "staging",
           "wrong": "development",
           "why": "Proses anak yang baru dibuat mewarisi nilai staging.",
@@ -281,7 +285,7 @@
           "input": true
         },
         {
-          "prompt": "Proses mana yang harus cocok dengan PID listener lab?",
+          "prompt": "Nomor mana yang harus cocok dengan PID server yang terlihat di ss?",
           "correct": "PID dari $! setelah server dijalankan",
           "wrong": "PID shell dari $$",
           "why": "Cocokkan PID, nama dan command line sebelum mengirim sinyal.",
@@ -291,7 +295,7 @@
           "prompt": "Apa sinyal default kill PID?",
           "correct": "SIGTERM",
           "wrong": "SIGKILL",
-          "why": "SIGTERM memberi kesempatan cleanup.",
+          "why": "SIGTERM memberi proses kesempatan menutup file dan koneksi sebelum berhenti.",
           "input": false
         },
         {
@@ -331,8 +335,8 @@
         ]
       ],
       "topic": "Proses, port & jaringan lokal",
-      "practice": "Lacak satu layanan dari konfigurasi shell sampai port yang dipakainya.",
-      "verify": "Child pertama mencetak kosong, child kedua staging. Saat server hidup, curl memperoleh ok dan ss menampilkan listener dengan PID yang sesuai. Setelah dihentikan, tidak ada lagi baris listener tersebut.",
+      "practice": "Bandingkan nilai variabel sebelum dan sesudah export. Jalankan server lokal, cocokkan nomor proses dengan port, lalu hentikan server latihan.",
+      "verify": "Bash anak pertama mencetak kosong dan yang kedua mencetak staging. Saat server aktif, ss menunjukkan port 8000 dan curl menerima 200 dengan isi ok. Setelah proses berhenti, baris LISTEN untuk server itu hilang.",
       "diagnose": "Address already in use berarti alamat dan port yang diminta tidak bisa diikat. Periksa ss dan pindahkan lab ke port lain. Jika curl gagal segera setelah start, cek jobs -l lalu ulangi setelah proses siap. Jangan menghentikan proses asing."
     },
     {
@@ -340,9 +344,9 @@
       "title": "Lorong Sunyi",
       "requires": "M1.3",
       "minutes": 50,
-      "lesson": "Status proses terakhir tersimpan di $?. Perintah baru akan menggantinya. Tulis prediksi sebelum mencoba.",
-      "example": "bash scripts/check-file.sh \"public/health\"\necho $?\nbash scripts/check-file.sh \"tak ada\"\necho $?",
-      "lab": "Lorong Sunyi. Siapkan salinan data valid, rusak dan hilang. Coba juga path berspasi. Catat prediksi, jalankan skrip, baca echo $? langsung sesudahnya. Tabel prediksi dibanding hasil. Jelaskan kenapa keluaran teks dan status proses bisa berbeda.",
+      "lesson": "Bagaimana kalau file berisi ok dua kali? Untuk mengetahui aturan mana yang benar-benar diperiksa skrip, ubah satu hal setiap kali dan bandingkan hasilnya dengan file yang sudah lulus.",
+      "example": "cp public/health \"notes/data uji\"\nprintf 'ok\\nok\\n' > notes/double\n\nfor file in public/health \"notes/data uji\" notes/bad notes/double notes/hilang; do\n  bash scripts/check-file.sh \"$file\"\n  echo \"$file $?\"\ndone",
+      "lab": "Pastikan notes/hilang memang tidak ada. Bagian 1 menyiapkan contoh di folder notes. Bagian 2 memakai for untuk mengulang pemeriksaan pada setiap nama file dalam daftar. Prediksi kode keluar untuk setiap file pada bagian 2, lalu jalankan dan cocokkan hasilnya.",
       "questions": [
         {
           "prompt": "Path berspasi tanpa kutip berisiko apa?",
@@ -379,8 +383,12 @@
       ],
       "guide": [
         [
-          "Kontrol negatif",
-          "Satu percobaan sukses belum membuktikan skrip dapat mengenali kesalahan. Pertahankan satu file valid sebagai pembanding. Ubah hanya satu kondisi pada salinannya lalu baca status sebelum perintah lain."
+          "Menentukan hasil yang diharapkan",
+          "Mulai dari public/health yang berisi satu baris ok. Salin ke nama yang mengandung spasi tanpa mengubah isi. Lalu siapkan file lain dengan dua baris ok. Perubahan nama seharusnya tidak memengaruhi hasil. Penambahan baris seharusnya membuat tes gagal."
+        ],
+        [
+          "Membaca hasil tiap kasus",
+          "Kutip \"notes/data uji\" agar Bash mengirim satu nama file. Tanpa kutip, skrip menerima notes/data sebagai $1 dan uji sebagai $2. Kegagalan itu bisa membuatmu keliru menyalahkan isi file. Baca $? segera setelah setiap tes."
         ]
       ],
       "commands": [
@@ -389,22 +397,24 @@
           "Buat data uji dua baris lalu periksa dengan scripts/check-file.sh."
         ]
       ],
-      "goal": "Buat data uji dua baris lalu periksa dengan scripts/check-file.sh."
+      "goal": "Menguji skrip dengan beberapa jenis masukan",
+      "verify": "Urutan hasilnya 0, 0, 1, 1, 1. Salinan dengan spasi tetap valid. File dengan isi salah, dua baris, atau nama yang tidak ditemukan masing-masing gagal.",
+      "diagnose": "Jika notes/double lolos, cek cat -n notes/double dan kondisi NR == 1 di bagian END skrip. Jika salinan gagal, cek penempatan tanda kutip."
     },
     {
       "id": "B1",
       "title": "Golem Hijau",
       "requires": "D1",
       "minutes": 50,
-      "lesson": "Golem mengangkat lampu. Di layar tertulis gagal, tetapi alarm tidak berbunyi. Bedakan pesan manusia dari status proses.",
-      "example": "bash -c 'echo gagal; exit 0'\necho $?",
-      "lab": "Golem Hijau. Skrip penjaga lama mencetak “gagal”, lalu selalu keluar 0. Temukan penyebab, perbaiki dan demonstrasikan dua jalur. Simpan skrip dan transkrip uji valid vs rusak di notes/01.md. Jelaskan mengapa pemanggil melihat sukses walau skrip mencetak gagal.",
+      "lesson": "Sebuah skrip mencetak “gagal”, tetapi program yang menjalankannya tetap melanjutkan pekerjaan. Untuk mencari penyebabnya, periksa dua hal secara terpisah. Apa yang tampil di layar? Kode apa yang diterima Bash?",
+      "example": "bash -c 'echo gagal; exit 0'\necho $?\n\nbash -c 'echo gagal; exit 1'\necho $?\n\nbash scripts/check-file.sh public/health\necho $?\nbash scripts/check-file.sh notes/bad\necho $?",
+      "lab": "Jalankan contoh lama di bagian 1. Bagian 2 mengubah kode keluar saja. Di bagian 3, periksa dua kondisi dengan skrip dari MQ-2. Catat hasil dan alasan perbaikannya di notes/01.md.",
       "questions": [
         {
-          "prompt": "Mengapa pemanggil menganggap sukses?",
+          "prompt": "Mengapa Bash menganggap contoh pertama berhasil meski pesannya berbunyi gagal?",
           "correct": "Skrip mengirim status 0",
           "wrong": "Pesan gagal terlalu singkat",
-          "why": "Lampu membaca status keluar proses."
+          "why": "Bash menerima angka dari exit 0 meski teks yang dicetak berbunyi gagal."
         },
         {
           "prompt": "Apa perbaikan di cabang gagal?",
@@ -435,8 +445,12 @@
       ],
       "guide": [
         [
-          "Kontrak antarproses",
-          "Pipeline memutuskan langkah lanjutan berdasarkan status proses. Pesan stdout berguna untuk manusia. Shell tidak menyimpulkan kegagalan dari kata gagal. Bandingkan versi bermasalah dengan exit 1."
+          "Membaca contoh yang bermasalah",
+          "bash -c menjalankan teks dalam kutip sebagai perintah di Bash baru. Dalam contoh pertama, echo menulis pesan, lalu exit menentukan kode yang diterima Bash asal. Perhatikan angka yang muncul setelah pesan."
+        ],
+        [
+          "Menguji perbaikan",
+          "Di jalur gagal, kirim kode selain nol. Pastikan jalur berhasil tetap mengirim 0. Jika kedua jalur menghasilkan angka yang sama, program berikutnya tetap tidak bisa membedakan kedua keadaan."
         ]
       ],
       "commands": [
@@ -445,16 +459,18 @@
           "Jalankan contoh kemudian baca status proses."
         ]
       ],
-      "goal": "Jalankan contoh kemudian baca status proses."
+      "goal": "Mencari penyebab skrip yang selalu dianggap berhasil",
+      "verify": "Dua contoh pertama sama-sama mencetak gagal, tetapi kodenya berubah dari 0 ke 1. Skrip pemeriksa mengembalikan 0 untuk public/health dan 1 untuk notes/bad.",
+      "diagnose": "Jika kedua contoh menghasilkan 0, pastikan exit berada di dalam kutip dan echo $? dijalankan di Bash asal tepat setelah bash -c."
     },
     {
       "id": "S1",
       "title": "Dua jalur pesan",
       "requires": "M1.2",
       "minutes": 30,
-      "lesson": "Penjaga ingin menyimpan daftar kapal yang tiba. Pesan tentang kapal terlambat ikut masuk ke daftar, sehingga jumlahnya keliru.",
-      "example": "mkdir -p notes\n{\n  echo Nara\n  echo \"Terlambat: Aru\" >&2\n  echo Sela\n} > notes/tiba.txt 2> notes/peringatan.txt\ncat notes/tiba.txt\ncat notes/peringatan.txt\nwc -l < notes/tiba.txt",
-      "lab": "Jalankan blok di direktori latihan. Prediksi isi kedua file sebelum membacanya. Hitung hanya baris kapal yang tiba.",
+      "lesson": "Kita ingin menghitung kapal yang sudah tiba. Jika satu peringatan ikut ditulis ke file kedatangan, hitungannya bertambah satu. Bash menyediakan dua jalur keluaran agar kita bisa menyimpan keduanya secara terpisah.",
+      "example": "mkdir -p notes\n{\n  echo Nara\n  echo \"Terlambat: Aru\" >&2\n  echo Sela\n} > notes/tiba.txt 2> notes/peringatan.txt\n\ncat notes/tiba.txt\ncat notes/peringatan.txt\nwc -l < notes/tiba.txt",
+      "lab": "Jalankan bagian 1 untuk membuat dua file latihan. Sebelum menjalankan bagian 2, tentukan di file mana nama Aru akan muncul. Hitung isi daftar kedatangan.",
       "questions": [
         {
           "prompt": "Aliran mana yang membawa peringatan Aru?",
@@ -479,8 +495,12 @@
       ],
       "guide": [
         [
-          "Dua keluaran Bash",
-          "stdout memakai nomor 1 dan stderr nomor 2. Operator > mengarahkan stdout ke berkas. Gunakan 2> untuk mengalihkan stderr secara terpisah. echo terlambat >&2 mengirim pesan ke stderr. Keduanya tetap terlihat di terminal jika tidak dialihkan."
+          "Ke mana echo menulis?",
+          "Secara bawaan, echo menulis ke keluaran standar (stdout, nomor 1). Tambahkan >&2 untuk mengirim pesan ke jalur diagnostik (stderr, nomor 2). Biasanya keduanya tampil di terminal sehingga terlihat sama."
+        ],
+        [
+          "Menyimpan dua keluaran",
+          "Kurung kurawal mengelompokkan perintah. Setelah kurung penutup, > mengarahkan stdout ke satu file dan 2> mengarahkan stderr ke file lain. Perintah wc -l membaca dari file yang ditunjuk oleh < dan menghitung karakter baris baru."
         ]
       ],
       "commands": [
@@ -493,7 +513,9 @@
           "Hitung baris daftar kapal."
         ]
       ],
-      "goal": "Pisahkan data hasil pemeriksaan dari pesan diagnostik."
+      "goal": "Memisahkan hasil perintah dari peringatan",
+      "verify": "File tiba.txt berisi Nara dan Sela pada dua baris. Peringatan tentang Aru hanya muncul di peringatan.txt. Hasil wc -l adalah 2.",
+      "diagnose": "Jika hasilnya 3, cek apakah baris Aru berakhir dengan >&2. Pastikan 2> setelah kurung penutup ditulis tanpa spasi di antara angka dan tanda >."
     }
   ]
 }
