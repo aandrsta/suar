@@ -75,6 +75,16 @@ flutter test
 
 with an Android device or emulator connected, run `flutter test integration_test/season_test.dart -d <device-id>`. see the [Android QA notes](docs/android-qa.md) for device checks.
 
+### publishing a release
+
+1. push your changes to `main` and open [Release Suar](https://github.com/aandrsta/suar/actions/workflows/release.yml).
+2. select **Run workflow**, choose `main`, and write your own release description in Markdown.
+3. run the workflow. after the checks pass, GitHub publishes the release and tags the exact commit that passed. attach your own APK by editing the release.
+
+the first tag comes from `pubspec.yaml` (`1.0.0+1` becomes `v1.0.0`). future releases increment the highest stable patch tag unless the app version is higher. after `v1.0.0`, the next tag is `v1.0.1`, or `v1.1.0` if you set `version: 1.1.0+2` first. the workflow leaves the Android version and build number unchanged. bump both before building an APK to match the release.
+
+ordinary pushes run tests only. an empty description, an already tagged commit, or a change to `main` during verification stops publication. to correct the notes, edit the existing release.
+
 ## behind the pixels
 
 the lighthouse, keeper, and ships are drawn in [Dart](lib/core/widgets/sea.dart) with Flutter's `CustomPainter`. Pixelify Sans, Chakra Petch, and JetBrains Mono ship with their [font licenses](assets/fonts/).

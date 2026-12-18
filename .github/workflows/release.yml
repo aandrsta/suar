@@ -1,0 +1,65 @@
+name: Release Suar
+
+on:
+  workflow_dispatch:
+    inputs:
+      description:
+        description: 'Deskripsi rilis (Markdown)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: suar-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Require main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Use the main branch for releases."
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Determine next stable tag
+        id: version
+        env:
+          RELEASE_DESCRIPTION: ${{ inputs.description }}
+        run: node scripts/release.mjs
+
+  verify:
+    needs: prepare
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: [prepare, verify]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish GitHub release at the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          RELEASE_DESCRIPTION: ${{ inputs.description }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          head_sha=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [[ "$head_sha" != "$GITHUB_SHA" ]]; then
+            echo "::error::main changed during verification. Start a new release."
+            exit 1
+          fi
+          printf '%s' "$RELEASE_DESCRIPTION" | gh release create "$TAG" \
+            --repo "$GH_REPO" --target "$GITHUB_SHA" \
+            --title "Suar $TAG" --notes-file -
