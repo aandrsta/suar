@@ -1,0 +1,277 @@
+{
+  "version": 2,
+  "place": "Balai Gema",
+  "topic": "Log & metrik",
+  "story": "Hitung suara yang gagal sampai ke pelabuhan. Jangan sampai gema pemeriksa menenggelamkannya.",
+  "ending": "Suar terakhir ternyata hanya memeriksa dirinya sendiri.",
+  "source": "GNU awk • man awk",
+  "tools": "Container suar-v1, curl, awk",
+  "setup": "Mulai dengan container latihan baru tanpa trafik lain. Simpan log dummy saja dan hentikan setelah uji.",
+  "quests": [
+    {
+      "id": "M7.1",
+      "title": "Dengarkan awak",
+      "requires": "B6",
+      "minutes": 45,
+      "lesson": "Penjaga melaporkan dua kapal kehilangan jalur. Sebelum memperkirakan skala masalah, kamu perlu tahu berapa permintaan yang masuk dan kapan pengamatan dimulai.",
+      "example": "docker run --rm -d --name suar-v1 -p 127.0.0.1:8081:80 suar:v1\n\nfor p in health health health health index.html index.html index.html index.html salah salah; do\n  curl -sS -o /dev/null -w '%{http_code}\\n' \"http://127.0.0.1:8081/$p\"\ndone\n\ndocker logs suar-v1 > access.log\ngrep -c 'GET /' access.log\ngrep -c 'GET /salah ' access.log",
+      "lab": "Setelah container bab 6 dihentikan, jalankan suar-v1 baru di 8081. Tunggu sampai siap. Jalankan loop tepat sekali. Ambil log, lalu hitung baris permintaan dan rute salah sebelum mengirim trafik tambahan.",
+      "questions": [
+        {
+          "prompt": "Berapa permintaan dibuat?",
+          "correct": "10",
+          "wrong": "8",
+          "why": "Dua path salah juga dihitung."
+        },
+        {
+          "prompt": "Berapa permintaan ke /salah dalam loop contoh?",
+          "correct": "2",
+          "wrong": "10",
+          "why": "Dua dari sepuluh permintaan memakai path itu.",
+          "input": true
+        }
+      ],
+      "alias": "M7.1",
+      "guide": [
+        [
+          "Tentukan satuan hitung",
+          "Satu kunjungan pengguna dapat menghasilkan banyak permintaan. Percobaan ini menghitung request. Sepuluh request tidak berarti sepuluh pengguna. Mulailah dari container baru tanpa trafik lain agar kamu bisa menghubungkan setiap baris dengan satu tindakan."
+        ],
+        [
+          "Dua sisi dari kejadian yang sama",
+          "curl mencetak kode yang diterima klien. Log akses merekam apa yang diproses server. Bandingkan keduanya. Bila koneksi ditolak sebelum mencapai Nginx, curl dapat menunjukkan 000 dan server tidak memiliki baris untuk request itu."
+        ],
+        [
+          "Lindungi informasi pengguna",
+          "Log sungguhan dapat memuat alamat, argumen URL atau pengenal pribadi. Gunakan trafik dummy. Simpan hanya data yang diperlukan untuk menjawab pertanyaan lab. File access.log termasuk pola *.log di repo latihan."
+        ]
+      ],
+      "goal": "Buat sampel trafik yang jumlahnya diketahui dan temukan permintaan yang sama di log.",
+      "commands": [
+        [
+          "grep -c 'GET /salah ' access.log",
+          "Hitung permintaan salah dalam satu putaran bersih."
+        ]
+      ],
+      "reading": [
+        [
+          "Linux Journey • Logging",
+          "https://labex.io/Linuxjourney"
+        ]
+      ],
+      "verify": "Klien menerima delapan respons 200 dan dua 404. Log akses memuat sepuluh GET dengan dua permintaan ke /salah. Simpan access.log untuk M7.2.",
+      "diagnose": "Jika jumlahnya lebih dari sepuluh, cari request tambahan dari tab browser atau uji terdahulu. Jika kurang, periksa keluaran curl serta kesiapan container. Jangan menghapus baris hanya agar persentase sesuai."
+    },
+    {
+      "id": "M7.2",
+      "title": "Hitung gema",
+      "requires": "M7.1",
+      "minutes": 45,
+      "lesson": "Nila ingin mengirim satu angka ke dermaga. Angka itu harus masih bisa dijelaskan ketika seseorang bertanya, “Dari berapa percobaan?”",
+      "example": "head access.log\nawk '{print $7, $9}' access.log\n\nawk '\n  $9 ~ /^[0-9][0-9][0-9]$/ { n++; c[$9]++ }\n  END {\n    if (!n) { print \"tanpa data\"; exit }\n    for (k in c) print k, c[k], 100*c[k]/n \"%\"\n  }\n' access.log",
+      "lab": "Gunakan access.log dari M7.1 tanpa mengirim request tambahan. Periksa posisi kolom, jalankan ringkasan dan hitung persentase sukses sendiri. Bandingkan hasil dengan keluaran awk.",
+      "questions": [
+        {
+          "prompt": "Apa pembagi rasio gagal?",
+          "correct": "Seluruh permintaan sampel",
+          "wrong": "Hanya yang sukses",
+          "why": "Rasio memakai populasi yang diukur."
+        },
+        {
+          "prompt": "Jika 2 dari 10 gagal, berapa persen sukses? Ketik angka saja.",
+          "correct": "80",
+          "wrong": "20",
+          "why": "Delapan dibagi sepuluh lalu dikali seratus.",
+          "input": true
+        }
+      ],
+      "alias": "M7.2",
+      "guide": [
+        [
+          "Periksa bentuk baris",
+          "awk membaca satu baris lalu membaginya ke field. Pada format akses Nginx dalam lab, $7 memuat path dan $9 biasanya status. Tampilkan dulu beberapa pasangan itu. Jika format diubah, posisi kolom juga dapat berubah."
+        ],
+        [
+          "Buat penghitung",
+          "Untuk setiap baris dengan status tiga digit, tambahkan satu ke n dan ke penghitung dengan kunci status. Setelah semua baris diproses, END menghitung persentase tiap kelompok. Urutan keluaran kelompok tidak menentukan hasilnya."
+        ],
+        [
+          "Bedakan kejadian dan kesimpulan",
+          "Persentase sukses lab ini memakai jumlah respons 200 dibagi semua respons yang diamati. Di layanan lain, kamu perlu mendefinisikan apakah respons 3xx dihitung sukses. Tanpa sampel, tampilkan keterangan tidak ada data agar tidak membagi dengan nol."
+        ]
+      ],
+      "goal": "Ubah baris log menjadi jumlah per status dan persentase yang bisa dijelaskan.",
+      "commands": [
+        [
+          "awk '{print $9}' access.log",
+          "Periksa field status pada format latihan."
+        ]
+      ],
+      "reading": [
+        [
+          "Linux Journey • Logging",
+          "https://labex.io/Linuxjourney"
+        ]
+      ],
+      "verify": "Dari sepuluh respons, ada delapan 200 dan dua 404. Rasio sukses 80% berlaku untuk sampel latihan ini. Dua kelompok berjumlah 100%.",
+      "diagnose": "Jika keluarannya tanpa data, lihat head access.log dan posisi status. Jika kolom berisi teks lain, sesuaikan field dengan format yang benar sebelum menghitung ulang."
+    },
+    {
+      "id": "D7",
+      "title": "Jam berkabut",
+      "requires": "M7.2",
+      "minutes": 90,
+      "lesson": "Pisahkan pembaca peta dari pemeriksa dengan path permintaan. Bandingkan pembilang dan penyebut.",
+      "example": "grep 'GET /health ' access.log\ngrep 'GET /index.html ' access.log",
+      "lab": "Pisahkan trafik pemeriksa dari trafik pembaca peta. Bandingkan apa yang terlihat di masing-masing kelompok.",
+      "questions": [
+        {
+          "prompt": "Apa yang dibedakan antar kelompok?",
+          "correct": "Path permintaan",
+          "wrong": "Warna terminal",
+          "why": "Path membedakan jenis trafik lab."
+        },
+        {
+          "prompt": "Semua health 200. Apa yang diketahui?",
+          "correct": "Rute health merespons",
+          "wrong": "Semua peta benar",
+          "why": "Pemeriksa hanya menyentuh satu rute."
+        },
+        {
+          "prompt": "Mengapa pisahkan jendela waktu?",
+          "correct": "Mencegah trafik lama ikut masuk",
+          "wrong": "Memperbanyak data palsu",
+          "why": "Gunakan sampel yang sama."
+        },
+        {
+          "prompt": "Dalam satu putaran loop M7.1, berapa request ke /health?",
+          "correct": "4",
+          "wrong": "8",
+          "why": "Ada empat health, empat halaman dan dua path salah.",
+          "input": true
+        }
+      ],
+      "alias": "D7",
+      "guide": [
+        [
+          "Segmentasi trafik",
+          "Trafik health yang sering dapat menutupi masalah di halaman utama. Gunakan filter rute untuk membentuk kelompok terpisah dan bandingkan rasio dalam tiap kelompok."
+        ]
+      ],
+      "goal": "Hitung request pemeriksa pada sampel bersih.",
+      "commands": [
+        [
+          "grep -c 'GET /health ' access.log",
+          "Hitung request pemeriksa pada sampel bersih."
+        ]
+      ],
+      "reading": [
+        [
+          "Linux Journey • Logging",
+          "https://labex.io/Linuxjourney"
+        ]
+      ]
+    },
+    {
+      "id": "B7",
+      "title": "Mata Tunggal",
+      "requires": "D7",
+      "minutes": 60,
+      "lesson": "Pemeriksa selalu hijau. Hitung kegagalan semua permintaan, lalu jelaskan batas sampel.",
+      "example": "awk '$9 ~ /^[0-9][0-9][0-9]$/ {n++; if($9>=400) e++} END {if(n) print 100*e/n}' access.log",
+      "lab": "Buktikan dua kegagalan dari sepuluh permintaan berarti 20% pada sampel itu. Jelaskan batas kesimpulan dan usulkan satu pemeriksaan yang mewakili pengguna. Suar terakhir ternyata memeriksa dirinya sendiri.",
+      "questions": [
+        {
+          "prompt": "Ada 2 gagal dari 10. Berapa rasio?",
+          "correct": "20%",
+          "wrong": "2%",
+          "why": "Dua dibagi sepuluh kali seratus."
+        },
+        {
+          "prompt": "Apakah ini rasio bulanan?",
+          "correct": "Hanya sampel lab",
+          "wrong": "Ya, pasti",
+          "why": "Data singkat tidak mewakili sebulan."
+        },
+        {
+          "prompt": "Uji mana lebih mewakili awak?",
+          "correct": "Validasi isi peta",
+          "wrong": "Tambah ping saja",
+          "why": "Awak butuh rute yang benar."
+        },
+        {
+          "prompt": "Berapa permintaan sampel yang bukan /health dari sepuluh request?",
+          "correct": "6",
+          "wrong": "4",
+          "why": "Empat menuju halaman dan dua menuju path salah.",
+          "input": true
+        }
+      ],
+      "alias": "B7",
+      "guide": [
+        [
+          "Batas kesimpulan",
+          "Respons HTTP sukses belum memeriksa kebenaran data. Tambahkan uji yang membaca kode rute yang dipakai pengguna. Pantau kegagalan isi terpisah dari kesalahan transport."
+        ]
+      ],
+      "goal": "Hitung permintaan halaman aktual.",
+      "commands": [
+        [
+          "grep -c 'GET /index.html ' access.log",
+          "Hitung permintaan halaman aktual."
+        ]
+      ],
+      "reading": [
+        [
+          "Linux Journey • Logging",
+          "https://labex.io/Linuxjourney"
+        ]
+      ]
+    },
+    {
+      "id": "S7",
+      "title": "Tanpa gema",
+      "requires": "M7.2",
+      "minutes": 30,
+      "lesson": "Tidak ada data berbeda dari nol kegagalan pada trafik nyata.",
+      "example": "awk 'END {if(!NR) print \"tanpa data\"}' /dev/null",
+      "lab": "Tangani sampel kosong tanpa pembagian dengan nol.",
+      "questions": [
+        {
+          "prompt": "Tidak ada trafik. Laporkan apa?",
+          "correct": "Tanpa data",
+          "wrong": "Pasti 0% gagal",
+          "why": "Hindari pembagian nol."
+        },
+        {
+          "prompt": "Berapa baris input yang dihitung wc pada /dev/null?",
+          "correct": "0",
+          "wrong": "1",
+          "why": "Tidak ada baris untuk dijadikan penyebut.",
+          "input": true
+        }
+      ],
+      "alias": "S7",
+      "guide": [
+        [
+          "Sampel kosong",
+          "Tidak ada observasi bisa berarti tidak ada trafik atau pengumpulan log bermasalah. Laporkan ketiadaan data dan periksa sumbernya sebelum menghitung rasio."
+        ]
+      ],
+      "goal": "Uji cabang input kosong.",
+      "commands": [
+        [
+          "wc -l < /dev/null",
+          "Uji cabang input kosong."
+        ]
+      ],
+      "reading": [
+        [
+          "Linux Journey • Logging",
+          "https://labex.io/Linuxjourney"
+        ]
+      ]
+    }
+  ]
+}
+

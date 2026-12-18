@@ -1,0 +1,276 @@
+{
+  "version": 2,
+  "place": "Menara Kembar",
+  "topic": "Rilis & rollback",
+  "story": "Jaga jalur lama tetap menyala sampai kapal mengonfirmasi rute baru.",
+  "ending": "Awak masih mengeluh meskipun semua pemeriksaan hijau.",
+  "source": "Docker • docker ps --help",
+  "tools": "Docker, dua image v1 dan v2",
+  "setup": "Ubah versi halaman lalu build suar:v2. Setelah lab hentikan suar-v1 dan suar-v2.",
+  "quests": [
+    {
+      "id": "M6.1",
+      "title": "Dua warna",
+      "requires": "B5",
+      "minutes": 45,
+      "lesson": "Nila tidak mau memadamkan suar lama untuk menguji lensa baru. Tugasmu adalah menyiapkan jalur kedua yang dapat diperiksa sebelum satu kapal pun dialihkan.",
+      "example": "docker image ls suar\ndocker build -t suar:v2 .\n\ndocker run --rm -d --name suar-v1 -p 127.0.0.1:8081:80 suar:v1\ndocker run --rm -d --name suar-v2 -p 127.0.0.1:8082:80 suar:v2\n\nfor port in 8081 8082; do\n  base=\"http://127.0.0.1:$port\"\n  curl -fsS \"$base/index.html\"\n  bash scripts/smoke.sh \"$base\"\n  echo $?\ndone",
+      "lab": "Pastikan image suar:v1 masih ada, kedua nama container tersedia dan kedua port kosong. Edit public/index.html di repo latihan menjadi <h1>Rute Nara — v2</h1>. Bangun v2, lalu jalankan kedua container dan bandingkan halaman saat sudah siap.",
+      "questions": [
+        {
+          "prompt": "Mengapa port berbeda?",
+          "correct": "Kedua versi hidup bersamaan",
+          "wrong": "Agar versi lama terhapus",
+          "why": "Keduanya perlu bisa diuji."
+        },
+        {
+          "prompt": "Port host mana yang menuju v2 dalam contoh?",
+          "correct": "8082",
+          "wrong": "8081",
+          "why": "Versi lama masih memakai 8081.",
+          "input": true
+        }
+      ],
+      "alias": "M6.1",
+      "reading": [
+        [
+          "Docker Docs • Containers",
+          "https://docs.docker.com/get-started/"
+        ]
+      ],
+      "guide": [
+        [
+          "Pisahkan image, proses dan tujuan",
+          "Tag v1 dan v2 menunjuk paket. Nama suar-v1 dan suar-v2 menunjuk container. Port 8081 dan 8082 menentukan tujuan klien. Tulis tiga pasangan ini di catatanmu. Jika halaman salah, periksa pasangan yang tidak cocok."
+        ],
+        [
+          "Pertahankan pembanding",
+          "Image v1 sudah berisi salinan halaman dari bab 4. Mengubah halaman di folder kerja lalu membangun v2 tidak mengubah image v1. Jangan membangun ulang dengan tag v1 saat membuat kandidat. Kamu akan membutuhkan versi lama untuk pemulihan."
+        ],
+        [
+          "Dua jenis pemeriksaan",
+          "Health memberi tanda bahwa proses dapat melayani permintaan. Versi pada halaman membantu menentukan paket yang sedang menjawab. Kalau kedua versi menampilkan health yang sama, periksa halaman sebelum menyimpulkan deployment benar."
+        ]
+      ],
+      "commands": [
+        [
+          "docker port suar-v2",
+          "Periksa pemetaan kandidat."
+        ]
+      ],
+      "goal": "Jalankan dua versi layanan secara berdampingan dan buktikan versi mana yang menjawab.",
+      "verify": "Port 8081 menampilkan v1, port 8082 menampilkan v2. Kedua pemeriksa health lulus. Biarkan dua container aktif sampai latihan rollback berakhir.",
+      "diagnose": "Jika keduanya menampilkan v1, cocokkan isi file di host dengan image yang dipakai suar-v2. Container yang sudah berjalan tetap memakai image asal meski tag dibangun ulang."
+    },
+    {
+      "id": "M6.2",
+      "title": "Pindah jaga",
+      "requires": "M6.1",
+      "minutes": 45,
+      "lesson": "Dua menara sudah menyala. Kamu memegang daftar alamat yang dipakai satu nakhoda. Bagaimana memastikan ia hanya pindah ketika peta baru benar?",
+      "example": "old=http://127.0.0.1:8081\nnext=http://127.0.0.1:8082\nactive=$old\ncurl -fsS \"$next/index.html\" | grep -Fq 'Nara — v9' && active=$next\necho \"$active\"\n\nbash scripts/smoke.sh \"$next\" &&\n  curl -fsS \"$next/index.html\" | grep -Fq 'Nara — v2' &&\n  active=$next\necho \"$active\"\ncurl -fsS \"$active/index.html\"",
+      "lab": "Di satu shell Bash, mulai dengan active mengarah ke v1. Uji prediksi dengan versi v9 yang sengaja salah. Setelah itu jalankan pemeriksaan v2 yang sebenarnya. Bandingkan dua keluaran active.",
+      "questions": [
+        {
+          "prompt": "Kapan pindah target?",
+          "correct": "Setelah kandidat lolos uji",
+          "wrong": "Sebelum build",
+          "why": "Uji lebih dulu untuk menekan risiko."
+        },
+        {
+          "prompt": "Ketik URL aktif lengkap tanpa garis miring akhir sesudah perpindahan sukses.",
+          "correct": "http://127.0.0.1:8082",
+          "wrong": "http://127.0.0.1:8081",
+          "why": "Variabel active sekarang memuat nilai next.",
+          "input": true
+        }
+      ],
+      "alias": "M6.2",
+      "reading": [
+        [
+          "Docker Docs • Containers",
+          "https://docs.docker.com/get-started/"
+        ]
+      ],
+      "guide": [
+        [
+          "Tentukan kondisi sebelum pindah",
+          "Tetapkan old untuk versi stabil dan next untuk kandidat. Variabel active adalah pilihan klien ini. Mengubahnya di satu shell tidak memindahkan klien lain. Latihan sengaja membatasi dampak pada satu terminal."
+        ],
+        [
+          "Gunakan hasil uji sebagai keputusan",
+          "Operator && menjalankan perintah di kanan hanya ketika sisi kiri sukses. Gabungkan pemeriksaan health dengan pencarian teks versi. Jika salah satunya gagal, active tetap menunjuk ke versi lama. Uji jalur gagal dengan mencari versi yang tidak ada."
+        ],
+        [
+          "Tulis petunjuk yang bisa diulang",
+          "Di runbook.md, catat URL awal, syarat pindah, perintah untuk kembali, dan respons yang diharapkan. Bayangkan penjaga baru membuka terminal kosong. Ia perlu nilai alamat lengkap sebelum dapat memakai variabel milikmu."
+        ]
+      ],
+      "commands": [
+        [
+          "echo \"$active\"",
+          "Baca URL setelah smoke test sukses."
+        ]
+      ],
+      "goal": "Alihkan satu klien ke kandidat yang lulus uji dan simpan jalan kembali.",
+      "verify": "Percobaan v9 mempertahankan 8081. Pemeriksaan v2 membuat active menunjuk http://127.0.0.1:8082 dan halaman menampilkan Nara versi kedua.",
+      "diagnose": "Jika active kosong, pastikan kamu belum berpindah terminal. Jika v2 terlihat benar tetapi perpindahan gagal, jalankan smoke test dan pemeriksaan teks secara terpisah untuk mencari syarat yang gagal."
+    },
+    {
+      "id": "D6",
+      "title": "Jalur putus",
+      "requires": "M6.2",
+      "minutes": 90,
+      "lesson": "Rollback memulihkan target yang diketahui baik. Ukur sejak deteksi sampai pengguna dapat membaca peta lagi.",
+      "example": "date +%s\nactive=$old\ncurl -fsS \"$active/index.html\"\ndate +%s",
+      "lab": "Latih kegagalan setelah perpindahan. Catat waktu sejak deteksi sampai klien kembali menerima v1.",
+      "questions": [
+        {
+          "prompt": "Apa titik awal durasi pemulihan?",
+          "correct": "Deteksi gangguan",
+          "wrong": "Saat menulis README",
+          "why": "Gunakan definisi pengukuran konsisten."
+        },
+        {
+          "prompt": "Apa yang dipulihkan?",
+          "correct": "Target klien",
+          "wrong": "Nama proyek",
+          "why": "Arahkan permintaan ke versi baik."
+        },
+        {
+          "prompt": "Kapan timer berhenti?",
+          "correct": "Setelah verifikasi berhasil",
+          "wrong": "Saat mengetik perintah",
+          "why": "Pemulihan perlu bukti."
+        },
+        {
+          "prompt": "Jika latihan dimulai pada detik 120 dan akses pulih pada 157, berapa detik durasinya?",
+          "correct": "37",
+          "wrong": "157",
+          "why": "Kurangi waktu akhir dengan waktu awal.",
+          "input": true
+        }
+      ],
+      "alias": "D6",
+      "reading": [
+        [
+          "Docker Docs • Containers",
+          "https://docs.docker.com/get-started/"
+        ]
+      ],
+      "guide": [
+        [
+          "Waktu pemulihan",
+          "date +%s mencetak detik sejak epoch. Ambil selisih kedua angka dari jam yang sama. Tentukan awal gangguan dan syarat layanan pulih sebelum mencatat durasi."
+        ]
+      ],
+      "commands": [
+        [
+          "date +%s",
+          "Catat dua timestamp lalu kurangi."
+        ]
+      ],
+      "goal": "Catat dua timestamp lalu kurangi."
+    },
+    {
+      "id": "B6",
+      "title": "Raja Kembar",
+      "requires": "D6",
+      "minutes": 60,
+      "lesson": "Kandidat menjawab dengan versi salah. Pakai catatan target sebelumnya untuk mengembalikan jalur tanpa rebuild.",
+      "example": "active=$old\nbash scripts/smoke.sh \"$active\"\ncurl -fsS \"$active/index.html\"",
+      "lab": "Pulihkan klien tanpa membangun ulang image. Lulus jika versi, isi halaman dan health cocok serta orang lain bisa mengulang prosedur. Nila mendengar keluhan meski hasil tes hijau.",
+      "questions": [
+        {
+          "prompt": "Bukti target salah?",
+          "correct": "Versi halaman berbeda",
+          "wrong": "Kedua container hidup",
+          "why": "Periksa hasil dari klien."
+        },
+        {
+          "prompt": "Cara balik tercepat di lab?",
+          "correct": "Pilih URL lama",
+          "wrong": "Bangun ulang semuanya",
+          "why": "Versi baik masih aktif."
+        },
+        {
+          "prompt": "Apa yang wajib diuji?",
+          "correct": "Versi, isi dan health",
+          "wrong": "Hanya ID image",
+          "why": "Periksa hasil yang dilihat awak."
+        },
+        {
+          "prompt": "Port mana yang tampil setelah active diisi dari old?",
+          "correct": "8081",
+          "wrong": "8082",
+          "why": "Alamat v1 dipulihkan.",
+          "input": true
+        }
+      ],
+      "alias": "B6",
+      "reading": [
+        [
+          "Docker Docs • Containers",
+          "https://docs.docker.com/get-started/"
+        ]
+      ],
+      "guide": [
+        [
+          "Runbook pemulihan",
+          "Catat kondisi pemicu, cara mengalihkan target, pemeriksaan kesehatan, versi yang diharapkan dan kapan perlu meminta bantuan. Coba langkah itu dari terminal baru setelah menyiapkan ulang variabel."
+        ]
+      ],
+      "commands": [
+        [
+          "echo \"$active\"",
+          "Periksa URL sesudah rollback."
+        ]
+      ],
+      "goal": "Periksa URL sesudah rollback."
+    },
+    {
+      "id": "S6",
+      "title": "Batalkan layar",
+      "requires": "M6.2",
+      "minutes": 30,
+      "lesson": "Jika tes awal gagal, biarkan target aktif tetap pada versi baik.",
+      "example": "echo \"$active\"",
+      "lab": "Latih pembatalan rilis sebelum ada perpindahan klien.",
+      "questions": [
+        {
+          "prompt": "Kandidat gagal sebelum pindah. Apa tindakan?",
+          "correct": "Pertahankan target lama",
+          "wrong": "Paksa pindah",
+          "why": "Belum ada trafik yang perlu dipulihkan."
+        },
+        {
+          "prompt": "Nilai mana yang dicetak contoh ini?",
+          "correct": "v1",
+          "wrong": "v2",
+          "why": "Penetapan v2 dilewati karena false.",
+          "input": true
+        }
+      ],
+      "alias": "S6",
+      "reading": [
+        [
+          "Docker Docs • Containers",
+          "https://docs.docker.com/get-started/"
+        ]
+      ],
+      "guide": [
+        [
+          "Membatalkan kandidat",
+          "Pisahkan batal sebelum pindah dan rollback setelah pindah. Jika kandidat belum menerima trafik, pertahankan versi aktif sambil menyimpan log kandidat untuk diagnosis."
+        ]
+      ],
+      "commands": [
+        [
+          "active=v1; false && active=v2; echo \"$active\"",
+          "Simulasikan kegagalan tanpa menyentuh layanan."
+        ]
+      ],
+      "goal": "Simulasikan kegagalan tanpa menyentuh layanan."
+    }
+  ]
+}

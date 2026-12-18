@@ -1,0 +1,276 @@
+{
+  "version": 2,
+  "place": "Suar Utama",
+  "topic": "Respons insiden",
+  "story": "Kapal terakhir mendekat. Semua lampu hijau, tetapi peta menunjukkan pulau yang berbeda.",
+  "ending": "Kapal menjawab dengan kode Nara. Delapan suar terlihat dari kejauhan. Giliran jagamu selesai.",
+  "source": "Git • git help diff",
+  "tools": "Docker, Git, curl, Bash",
+  "setup": "Pakai ulang dua target bab 6 dengan kandidat berisi rute dummy salah. Hentikan keduanya sesudah demo.",
+  "quests": [
+    {
+      "id": "M8.1",
+      "title": "Panggilan terakhir",
+      "requires": "B7",
+      "minutes": 45,
+      "lesson": "Kapal pengungsi terakhir hampir tiba. Nila menerima peta Aru padahal kapal menuju Nara. Lampu health tetap hijau. Pertanyaan dari awal perjalanan akhirnya bisa diuji.",
+      "example": "git status --short\ngit log -1 --oneline\n\n# Lanjut jika working tree bersih\ngit switch -c latihan-insiden\n\n# Setelah mengubah nama rute dengan editor\ngit diff -- public/index.html\ngit add public/index.html\ngit commit -m \"Simulasikan rute salah\" -- public/index.html\ndocker build -t suar:v2 .\n\ndocker run --rm -d --name suar-v1 -p 127.0.0.1:8081:80 suar:v1\ndocker run --rm -d --name suar-v2 -p 127.0.0.1:8082:80 suar:v2\n\nold=http://127.0.0.1:8081\nnext=http://127.0.0.1:8082\nactive=$next\ndate -Is\ncurl -i \"$active/health\"\ncurl -i \"$active/index.html\"",
+      "lab": "Hentikan container latihan lama setelah memastikan identitasnya. Cek git status dan buat branch latihan baru. Edit public/index.html menjadi <h1>Rute Aru — v2</h1>. Commit perubahan itu saja. Nyalakan dua target. Setelah siap, simpan waktu dan kedua respons di notes/incident.md.",
+      "questions": [
+        {
+          "prompt": "HTTP 200 membuktikan apa?",
+          "correct": "Permintaan berhasil dilayani",
+          "wrong": "Rute pasti benar",
+          "why": "Isi tetap perlu diuji."
+        },
+        {
+          "prompt": "Kode HTTP berapa yang tetap muncul pada halaman salah dalam skenario ini?",
+          "correct": "200",
+          "wrong": "404",
+          "why": "Server mampu menyajikan dokumen yang keliru.",
+          "input": true
+        }
+      ],
+      "alias": "M8.1",
+      "guide": [
+        [
+          "Tentukan arti layanan sehat",
+          "Untuk awak, layanan berguna bila menunjukkan tujuan yang benar. Pemeriksa lama menguji apakah berkas health dapat dibaca. Kedua syarat itu berbeda. Buat kandidat yang hanya mengubah nama pelabuhan agar perbedaan ini bisa diamati."
+        ],
+        [
+          "Pisahkan tiga kalimat",
+          "Fakta adalah apa yang kamu lihat, misalnya respons berisi Aru. Dampak adalah keputusan yang mungkin salah diambil pengguna. Hipotesis adalah dugaan yang masih perlu diuji, misalnya isi paket berubah saat rilis. Catat ketiganya secara terpisah."
+        ],
+        [
+          "Ciptakan kondisi yang dapat diulang",
+          "Mulai dari branch latihan dengan working tree bersih dan versi benar sudah di-commit. Catat commit awal. Ubah satu file saja dan bangun kandidat dari perubahan itu. Pertahankan image v1 untuk pembanding. Gunakan port loopback saja."
+        ]
+      ],
+      "goal": "Rekam insiden saat layanan merespons normal tetapi menyajikan rute yang salah.",
+      "commands": [
+        [
+          "curl -i \"$active/index.html\"",
+          "Amati status dan nama rute secara terpisah."
+        ]
+      ],
+      "reading": [
+        [
+          "roadmap.sh • DevOps",
+          "https://roadmap.sh/devops"
+        ]
+      ],
+      "verify": "Health masih memberi 200 dan ok. Halaman juga memberi 200, tetapi isi menunjukkan Aru. Tulis satu dugaan dan satu pengamatan yang bisa membantahnya sebelum melanjutkan.",
+      "diagnose": "Jika yang tampil masih Nara, pastikan active menunjuk 8082, periksa isi file sebelum build dan cocokkan container dengan image terakhir. Jika ada perubahan Git lain, isolasi latihan dahulu."
+    },
+    {
+      "id": "M8.2",
+      "title": "Pilih sinyal",
+      "requires": "M8.1",
+      "minutes": 45,
+      "lesson": "Nila bertanya apakah harus membangun ulang seluruh menara. Kamu sudah punya versi yang diketahui benar. Pilih langkah yang paling cepat mengembalikan peta Nara tanpa menghilangkan bukti.",
+      "example": "old=http://127.0.0.1:8081\nnext=http://127.0.0.1:8082\nactive=$next\ncurl -fsS \"$old/index.html\"\ncurl -fsS \"$next/index.html\"\ngit diff HEAD^ HEAD -- public/index.html\ndocker logs suar-v2\n\nbash scripts/smoke.sh \"$old\" &&\n  curl -fsS \"$old/index.html\" | grep -Fq 'Rute Nara' &&\n  active=$old\necho \"$active\"\ncurl -fsS \"$active/index.html\"\nbash scripts/smoke.sh \"$active\"\necho $?\ndate -Is",
+      "lab": "Gunakan variabel shell dari M8.1 atau definisikan lagi pada blok pertama. Amati kedua target dan perubahan Git. Jalankan blok kedua bila v1 memuat peta yang benar. Simpan alasan pemilihan rollback dalam catatan insiden.",
+      "questions": [
+        {
+          "prompt": "Langkah awal yang bisa dibalik?",
+          "correct": "Alihkan ke versi baik",
+          "wrong": "Hapus semua bukti",
+          "why": "Pertahankan opsi pemulihan."
+        },
+        {
+          "prompt": "Ketik path relatif file halaman yang diubah dalam latihan.",
+          "correct": "public/index.html",
+          "wrong": "public/health",
+          "why": "Health tidak berubah pada skenario ini.",
+          "input": true
+        }
+      ],
+      "alias": "M8.2",
+      "guide": [
+        [
+          "Uji dugaan dengan pembanding",
+          "Minta path yang sama ke old dan next. Jika hanya kandidat yang salah, telusuri perubahan rilis. Bila keduanya salah, mengembalikan URL lama tidak akan membantu. Pastikan target pemulihan memang sehat sebelum menggunakannya."
+        ],
+        [
+          "Hubungkan commit dan layanan",
+          "git diff HEAD^ HEAD membandingkan commit terbaru dengan induk pertamanya. Tanda minus menunjukkan isi lama dan plus isi baru. Diff menjelaskan apa yang berubah di repo. Respons curl menunjukkan apa yang benar-benar diterima klien. Cocokkan keduanya dengan waktu rilis."
+        ],
+        [
+          "Pulihkan lalu cegah pengulangan",
+          "Kembalikan active hanya setelah target lama lulus health dan memuat teks tujuan dari catatan Nila. Ulangi permintaan memakai active. Catat waktu pulih dan hasilnya. Pada dungeon berikutnya, ubah pemeriksaan nama rute itu menjadi tes yang bisa diulang."
+        ]
+      ],
+      "goal": "Pilih pemulihan yang bisa dibalik, buktikan dari sisi klien dan jelaskan keputusanmu.",
+      "commands": [
+        [
+          "git diff --name-only HEAD^ HEAD -- public/index.html",
+          "Cek nama berkas di commit latihan yang mengganti rute."
+        ]
+      ],
+      "reading": [
+        [
+          "roadmap.sh • DevOps",
+          "https://roadmap.sh/devops"
+        ]
+      ],
+      "verify": "Diff menunjukkan perubahan public/index.html. Setelah rollback, permintaan melalui active menampilkan Nara dan health lulus. Kandidat salah tetap tersedia untuk uji regresi di D8.",
+      "diagnose": "Jika halaman lama juga salah, jangan berpindah target. Periksa image yang dijalankan dan cari versi yang sebelumnya teruji. Jika diff kosong, periksa branch, commit dan perubahan yang belum di-commit."
+    },
+    {
+      "id": "D8",
+      "title": "Malam tanpa bintang",
+      "requires": "M8.2",
+      "minutes": 90,
+      "lesson": "Gunakan acuan dari luar rilis. Di scripts/route.sh terima URL dan nama yang diharapkan sebagai argumen terpisah.",
+      "example": "set -o pipefail\ncurl -fsS \"$1/index.html\" | grep -Fq \"<h1>Rute $2 — \"",
+      "lab": "Pulihkan rilis baik, kemudian tambah pemeriksaan kode rute terhadap nilai yang diharapkan dari luar paket rilis. Jalankan pada versi rusak dan sehat.",
+      "questions": [
+        {
+          "prompt": "Dari mana kode pembanding?",
+          "correct": "Referensi independen",
+          "wrong": "Halaman rusak itu sendiri",
+          "why": "Hindari membandingkan data dengan dirinya."
+        },
+        {
+          "prompt": "Versi salah semestinya memberi status apa di skrip?",
+          "correct": "Nonnol",
+          "wrong": "0",
+          "why": "Tes harus mendeteksi kesalahan."
+        },
+        {
+          "prompt": "Versi sehat gagal juga. Apa diperiksa?",
+          "correct": "Ekspektasi dan cara uji",
+          "wrong": "Hapus tes",
+          "why": "Periksa validitas kontrol positif."
+        },
+        {
+          "prompt": "Ketik nama rute yang menjadi argumen kedua, pertahankan kapitalisasi.",
+          "correct": "Nara",
+          "wrong": "nara",
+          "why": "Pencocokan teks peka terhadap kapitalisasi.",
+          "input": true
+        }
+      ],
+      "alias": "D8",
+      "guide": [
+        [
+          "Oracle pengujian",
+          "Nilai acuan harus berasal dari sumber independen. Jika tes membaca nilai harapan dari rilis yang rusak, hasilnya bisa selalu cocok. Gunakan parameter kedua sebagai rute yang diharapkan."
+        ]
+      ],
+      "goal": "Gunakan versi baik sebagai kontrol positif.",
+      "commands": [
+        [
+          "bash scripts/route.sh \"$old\" Nara",
+          "Gunakan versi baik sebagai kontrol positif."
+        ]
+      ],
+      "reading": [
+        [
+          "roadmap.sh • DevOps",
+          "https://roadmap.sh/devops"
+        ]
+      ]
+    },
+    {
+      "id": "B8",
+      "title": "Penjaga Suar",
+      "requires": "D8",
+      "minutes": 60,
+      "lesson": "Uji regresi harus gagal pada rilis rusak dan lolos pada versi baik. Simpan urutan kejadian dan perbaikan.",
+      "example": "bash scripts/route.sh \"$next\" Nara\necho $?\nbash scripts/route.sh \"$old\" Nara\necho $?",
+      "lab": "Demo dari salinan bersih. Tunjukkan gejala, pemulihan, bukti rute yang benar dan tes pencegahan. Tulis incident.md berisi dampak, kronologi, penyebab dan tindak lanjut. Kapal menjawab dengan kode Nara. Delapan suar terlihat dari kejauhan.",
+      "questions": [
+        {
+          "prompt": "Mengapa alarm lama diam?",
+          "correct": "Hanya menguji health",
+          "wrong": "Karena HTTP mati",
+          "why": "Makna isi peta belum diperiksa."
+        },
+        {
+          "prompt": "Apa prioritas saat kapal mendekat?",
+          "correct": "Pulihkan rute benar",
+          "wrong": "Ubah warna lampu",
+          "why": "Kurangi dampak pengguna dahulu."
+        },
+        {
+          "prompt": "Apa bukti pencegahan?",
+          "correct": "Tes membedakan kedua rilis",
+          "wrong": "Ada dokumen kosong",
+          "why": "Gunakan kasus gagal dan sukses untuk regresi."
+        },
+        {
+          "prompt": "Berapa kode keluar terakhir saat rute versi baik cocok dengan Nara?",
+          "correct": "0",
+          "wrong": "1",
+          "why": "grep menemukan teks acuan dan curl berhasil.",
+          "input": true
+        }
+      ],
+      "alias": "B8",
+      "guide": [
+        [
+          "Uji regresi",
+          "Simpan dua hasil dari pemeriksa yang sama. Catat kegagalan sebelum perbaikan dan sukses setelahnya. Laporan harus menjelaskan dampak, urutan kejadian, pemulihan dan pemilik tindak lanjut."
+        ]
+      ],
+      "goal": "Baca status dari versi yang benar.",
+      "commands": [
+        [
+          "bash scripts/route.sh \"$old\" Nara",
+          "Baca status dari versi yang benar."
+        ]
+      ],
+      "reading": [
+        [
+          "roadmap.sh • DevOps",
+          "https://roadmap.sh/devops"
+        ]
+      ]
+    },
+    {
+      "id": "S8",
+      "title": "Kisah penjaga",
+      "requires": "M8.2",
+      "minutes": 30,
+      "lesson": "Hubungkan dampak, diagnosis, keputusan dan hasil nyata dalam dua menit.",
+      "example": "git log -3 --oneline",
+      "lab": "Rekam penjelasan dua menit untuk wawancara tentang mengapa status 200 saja tidak cukup.",
+      "questions": [
+        {
+          "prompt": "Apa fokus cerita wawancara?",
+          "correct": "Keputusan dan hasil terukur",
+          "wrong": "Daftar jargon",
+          "why": "Jelaskan bukti yang mendukung keputusan."
+        },
+        {
+          "prompt": "Jika tersedia enam commit, berapa entri maksimal yang tampil dari perintah ini?",
+          "correct": "3",
+          "wrong": "6",
+          "why": "Opsi -3 membatasi keluaran.",
+          "input": true
+        }
+      ],
+      "alias": "S8",
+      "guide": [
+        [
+          "Cerita wawancara",
+          "Jelaskan gejala dalam bahasa pengguna, keputusan teknis dan bukti sesudahnya. Tandai angka sebagai hasil latihan lokal. Hindari mengklaim dampak produksi dari simulasi."
+        ]
+      ],
+      "goal": "Cari perubahan yang relevan dengan cerita.",
+      "commands": [
+        [
+          "git log -3 --oneline",
+          "Cari perubahan yang relevan dengan cerita."
+        ]
+      ],
+      "reading": [
+        [
+          "roadmap.sh • DevOps",
+          "https://roadmap.sh/devops"
+        ]
+      ]
+    }
+  ]
+}

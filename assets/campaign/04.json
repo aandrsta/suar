@@ -1,0 +1,276 @@
+{
+  "version": 2,
+  "place": "Galangan Peti",
+  "topic": "Docker",
+  "story": "Kapal lain butuh salinan suar yang bisa dipasang ulang dari awal.",
+  "ending": "Peti berdatangan lebih cepat daripada pemeriksaan manual.",
+  "source": "Docker • docker run --help",
+  "tools": "Docker Engine, curl",
+  "setup": "Gunakan nama container khusus latihan. Hentikan dengan docker stop suar-lab.",
+  "quests": [
+    {
+      "id": "M4.1",
+      "title": "Segel muatan",
+      "requires": "B3",
+      "minutes": 45,
+      "lesson": "Di galangan, satu peti berisi peta resmi dan satu peti lain berisi seluruh buku piket. Nila hanya mengizinkan berkas yang memang untuk publik dibawa ke kapal.",
+      "example": "FROM nginx:1.28-alpine\nCOPY public/ /usr/share/nginx/html/\n\n*\n!Dockerfile\n!public/\n!public/**\n\nls -la public\ndocker build -t suar:v1 .\ndocker image ls suar\ndocker run --rm suar:v1 ls /usr/share/nginx/html",
+      "lab": "Periksa isi public. Simpan blok pertama sebagai Dockerfile, lalu blok kedua sebagai .dockerignore pada repo latihan kosong dari konfigurasi Docker sebelumnya. Jalankan blok terakhir di terminal dari root repo. Unduhan image dasar pertama memerlukan internet.",
+      "questions": [
+        {
+          "prompt": "Folder mana yang disalin?",
+          "correct": "public",
+          "wrong": "Seluruh home",
+          "why": "Hanya aset web yang dibutuhkan."
+        },
+        {
+          "prompt": "Ketik tag saja dari image suar:v1.",
+          "correct": "v1",
+          "wrong": "suar",
+          "why": "Bagian setelah titik dua ialah tag.",
+          "input": true
+        }
+      ],
+      "alias": "M4.1",
+      "reading": [
+        [
+          "Docker Docs • Get started dan Compose",
+          "https://docs.docker.com/get-started/"
+        ]
+      ],
+      "guide": [
+        [
+          "Image dan container",
+          "Image menyimpan paket berkas beserta konfigurasi awal. Container menjalankan proses dari image itu. Dua container dapat dimulai dari satu image. Mengubah file pada laptop setelah build tidak otomatis mengubah salinan di image."
+        ],
+        [
+          "Batas konteks build",
+          "Titik terakhir pada docker build menunjuk direktori sumber. COPY public/ mengambil isi public dari konteks itu. Tujuannya adalah root web Nginx. Dengan .dockerignore, kamu juga bisa menyaring data yang tidak perlu dikirim ke builder. Periksa public secara terpisah agar file tersembunyi tidak ikut tersaji."
+        ],
+        [
+          "Nama dan versi",
+          "Pada suar:v1, suar adalah nama image lokal dan v1 adalah tag. Tag dapat dipakai ulang. Catat ID image bersama catatan rilis agar kamu masih dapat membedakan dua build yang pernah memiliki label sama."
+        ]
+      ],
+      "commands": [
+        [
+          "docker image ls suar",
+          "Lihat repository dan tag yang baru dibuat."
+        ]
+      ],
+      "goal": "Bangun paket web yang isinya dapat dijelaskan dan diuji ulang.",
+      "verify": "docker image ls menunjukkan suar dengan tag v1. Container sementara menampilkan index.html dan health. Berkas bawaan Nginx juga dapat terlihat.",
+      "diagnose": "Jika COPY gagal, cocokkan direktori aktif, ejaan public dan pengecualian .dockerignore. Jika Docker gagal terhubung, cek status engine sebelum mengedit Dockerfile."
+    },
+    {
+      "id": "M4.2",
+      "title": "Sandarkan kapal",
+      "requires": "M4.1",
+      "minutes": 45,
+      "lesson": "Penjaga mendengar mesin kapal berjalan, tetapi tidak ada peta yang sampai ke dermaga. Bagaimana membuktikan bahwa permintaan masuk ke container yang tepat?",
+      "example": "ss -ltn 'sport = :8080'\ndocker ps -a --filter name=suar-lab\n\ndocker run --rm -d --name suar-lab -p 127.0.0.1:8080:80 suar:v1\ndocker port suar-lab\n\nbash scripts/smoke.sh http://127.0.0.1:8080\necho $?\ncurl -fsS http://127.0.0.1:8080/index.html\ndocker logs suar-lab",
+      "lab": "Hentikan server Python latihan sebelumnya. Pastikan port 8080 dan nama suar-lab kosong. Mulai container dan tunggu sampai Nginx siap. Coba smoke test dan periksa isi peta. Biarkan container ini berjalan untuk D4.",
+      "questions": [
+        {
+          "prompt": "Port yang dipakai curl dari host?",
+          "correct": "8080",
+          "wrong": "80",
+          "why": "Host menerima koneksi di 8080."
+        },
+        {
+          "prompt": "Ketik nomor port Nginx di dalam container latihan.",
+          "correct": "80",
+          "wrong": "8080",
+          "why": "Port 8080 digunakan di sisi host.",
+          "input": true
+        }
+      ],
+      "alias": "M4.2",
+      "reading": [
+        [
+          "Docker Docs • Get started dan Compose",
+          "https://docs.docker.com/get-started/"
+        ]
+      ],
+      "guide": [
+        [
+          "Baca pemetaan dari kiri",
+          "Dalam 127.0.0.1:8080:80, bagian awal membatasi koneksi ke host lokal. Klien memakai port 8080 di laptop. Docker meneruskan koneksi ke port 80 di container. Mengubah 8080 hanya mengubah pintu masuk di host."
+        ],
+        [
+          "Cocokkan dua bukti",
+          "docker port menunjukkan konfigurasi. Satu baris GET /health pada log menunjukkan bahwa server menerima permintaan. Bandingkan waktu di log dengan waktu uji. Container berstatus running masih bisa menyajikan halaman yang salah."
+        ],
+        [
+          "Apa yang hilang ketika berhenti?",
+          "Opsi -d membuat container berjalan di latar. --rm membersihkan container setelah prosesnya berakhir. Simpan pengamatan penting sebelum menghentikannya. Image suar:v1 tetap bisa digunakan lagi."
+        ]
+      ],
+      "commands": [
+        [
+          "docker port suar-lab",
+          "Bandingkan port kiri dan kanan pemetaan."
+        ]
+      ],
+      "goal": "Telusuri jalur dari port laptop ke proses Nginx di dalam container.",
+      "verify": "Pemetaan menghubungkan port 8080 ke 80/tcp. Log mencatat dua path, dan halaman memuat Rute Nara beserta versi v1.",
+      "diagnose": "Jika port bentrok, lihat ss lalu pilih port host lain dan sesuaikan URL. Bila log tidak bertambah, periksa apakah curl mengarah ke container yang kamu amati."
+    },
+    {
+      "id": "D4",
+      "title": "Dermaga kosong",
+      "requires": "M4.2",
+      "minutes": 90,
+      "lesson": "Container bisa diganti. Pastikan hasilnya dapat dibuat ulang dari image tanpa mengedit container hidup.",
+      "example": "docker port suar-lab\ndocker stop suar-lab",
+      "lab": "Bandingkan port host dan container. Hapus hanya container latihan, jalankan ulang dari image dan ulangi smoke test.",
+      "questions": [
+        {
+          "prompt": "Container berhenti. Apa masih bisa dipakai?",
+          "correct": "Image lokal",
+          "wrong": "Proses yang berhenti",
+          "why": "Image dan proses punya siklus hidup berbeda."
+        },
+        {
+          "prompt": "Cara membaca pemetaan?",
+          "correct": "docker port suar-lab",
+          "wrong": "git status",
+          "why": "Docker menyimpan konfigurasi port."
+        },
+        {
+          "prompt": "Perlu edit manual setiap start. Apa artinya?",
+          "correct": "Build belum lengkap",
+          "wrong": "Build sudah reproduktif",
+          "why": "Image harus membawa aset."
+        },
+        {
+          "prompt": "Apakah image suar:v1 hilang hanya karena docker stop pada container --rm?",
+          "correct": "Tidak",
+          "wrong": "Ya",
+          "why": "Penghapusan container terpisah dari penghapusan image.",
+          "input": false
+        }
+      ],
+      "alias": "D4",
+      "reading": [
+        [
+          "Docker Docs • Get started dan Compose",
+          "https://docs.docker.com/get-started/"
+        ]
+      ],
+      "guide": [
+        [
+          "Siklus hidup container",
+          "Dengan --rm, Docker membersihkan container yang berhenti. File yang hanya dibuat di lapisan tulis container ikut hilang. Image tetap dapat dijalankan kembali."
+        ]
+      ],
+      "commands": [
+        [
+          "docker image ls suar",
+          "Periksa tag yang masih ada setelah stop."
+        ]
+      ],
+      "goal": "Periksa tag yang masih ada setelah stop."
+    },
+    {
+      "id": "B4",
+      "title": "Leviatan Port",
+      "requires": "D4",
+      "minutes": 60,
+      "lesson": "Nginx mendengar pada 80. Catatan menunjukkan 8080 diarahkan ke 81. Cek dari luar sebelum mengganti container latihan.",
+      "example": "docker port suar-lab\ncurl -i http://127.0.0.1:8080/index.html",
+      "lab": "Container aktif tetapi pemeriksa gagal. Tunjukkan pemetaan yang keliru, benahi dan buktikan halaman v1 serta health bisa dibaca setelah dibuat ulang. Galangan mulai mengirim peti terlalu cepat untuk diperiksa manual.",
+      "questions": [
+        {
+          "prompt": "Mengapa pemetaan ke 81 gagal?",
+          "correct": "Listener berada di 80",
+          "wrong": "Tag mengandung angka",
+          "why": "Port tujuan harus cocok."
+        },
+        {
+          "prompt": "Pilih pemetaan lokal yang tepat.",
+          "correct": "127.0.0.1:8080:80",
+          "wrong": "127.0.0.1:80:8080",
+          "why": "Posisi host mendahului container."
+        },
+        {
+          "prompt": "Bukti sesudah dibuat ulang?",
+          "correct": "Health dan halaman v1 dapat dibaca",
+          "wrong": "Nama container muncul",
+          "why": "Uji lewat jalur pengguna."
+        },
+        {
+          "prompt": "Berapa kode HTTP yang diharapkan pada health yang valid?",
+          "correct": "200",
+          "wrong": "404",
+          "why": "Respons sukses menunjukkan path tersedia.",
+          "input": true
+        }
+      ],
+      "alias": "B4",
+      "reading": [
+        [
+          "Docker Docs • Get started dan Compose",
+          "https://docs.docker.com/get-started/"
+        ]
+      ],
+      "guide": [
+        [
+          "Uji dari sisi pengguna",
+          "Periksa status container, pemetaan dan log sebelum mengulang build. Jika pemetaan salah, buat ulang hanya container lab memakai image yang sama dan port tujuan yang benar."
+        ]
+      ],
+      "commands": [
+        [
+          "curl -i http://127.0.0.1:8080/health",
+          "Uji layanan sesudah pemetaan diperbaiki."
+        ]
+      ],
+      "goal": "Uji layanan sesudah pemetaan diperbaiki."
+    },
+    {
+      "id": "S4",
+      "title": "Daftar muatan",
+      "requires": "M4.2",
+      "minutes": 30,
+      "lesson": "Batasi berkas yang masuk ke image. Audit direktori yang disajikan.",
+      "example": "docker exec suar-lab ls /usr/share/nginx/html",
+      "lab": "Bandingkan isi image dengan daftar berkas yang boleh dikirim.",
+      "questions": [
+        {
+          "prompt": "Apa yang harus dikecualikan?",
+          "correct": "Kredensial",
+          "wrong": "Halaman publik",
+          "why": "Jaga rahasia di luar image."
+        },
+        {
+          "prompt": "Ketik nama file tanpa ekstensi yang berisi ok.",
+          "correct": "health",
+          "wrong": "index.html",
+          "why": "File health disalin dari public.",
+          "input": true
+        }
+      ],
+      "alias": "S4",
+      "reading": [
+        [
+          "Docker Docs • Get started dan Compose",
+          "https://docs.docker.com/get-started/"
+        ]
+      ],
+      "guide": [
+        [
+          "Batas isi image",
+          "Periksa isi root web dan file tersembunyi. Bandingkan dengan public pada host. Nginx dapat membawa file bawaan selain yang disalin. Hindari menyertakan seluruh repo."
+        ]
+      ],
+      "commands": [
+        [
+          "docker exec suar-lab ls -a /usr/share/nginx/html",
+          "Cari file pemeriksa."
+        ]
+      ],
+      "goal": "Cari file pemeriksa."
+    }
+  ]
+}

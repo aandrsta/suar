@@ -1,0 +1,344 @@
+{
+  "version": 2,
+  "place": "Arsip Pasang",
+  "topic": "Git & pemulihan",
+  "story": "Ada yang mengganti peta. Kita perlu tahu perubahan mana yang merusaknya.",
+  "ending": "Tulisan di balik peta menunjukkan alamat sebuah server di seberang kabut.",
+  "source": "Git • git help revert",
+  "tools": "Git dan repo latihan",
+  "setup": "Gunakan branch latihan dan cek git status sebelum pindah branch.",
+  "quests": [
+    {
+      "id": "M2.1",
+      "title": "Jejak tinta",
+      "requires": "B1",
+      "minutes": 45,
+      "lesson": "Nila menemukan dua peta dengan nama identik. Salah satunya menyimpan catatan lokal yang tidak perlu dibaca seluruh kru. Kamu diminta menyiapkan versi pertama yang dapat dibagikan.",
+      "example": "git init -b main\nprintf '%s\\n' '*.log' >> .gitignore\ngit check-ignore -v watch.log\ngit add .gitignore public scripts notes\ngit diff --staged\ngit commit -m \"Baseline suar\"\ngit switch -c perbaikan\n\n# Gunakan README baru di repo latihan\nprintf '# Suar\\n' > README.md\ngit add README.md\nprintf 'Uji: bash scripts/check-file.sh public/health\\n' >> README.md\ngit diff\ngit diff --staged",
+      "lab": "Gunakan folder latihan bab pertama yang belum menjadi repo. Bila sudah ada repo latihan, lewati inisialisasi dan periksa branch aktif. Tinjau semua file sebelum commit. Setelah baseline tersimpan, kerjakan percobaan dua baris pada branch perbaikan.",
+      "questions": [
+        {
+          "prompt": "Apa isi git diff --staged?",
+          "correct": "Perubahan siap commit",
+          "wrong": "Semua file untracked",
+          "why": "Staging dibandingkan dengan HEAD."
+        },
+        {
+          "prompt": "Pola apa yang ditampilkan setelah menambahkan *.log ke .gitignore untuk watch.log yang belum dilacak?",
+          "correct": "*.log",
+          "wrong": "*.md",
+          "why": "Bintang mencocokkan nama sebelum akhiran .log.",
+          "input": true
+        }
+      ],
+      "alias": "MQ-4",
+      "reading": [
+        [
+          "Pro Git edisi 2 • Git Basics / Recording Changes to the Repository / Ignoring Files",
+          "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository"
+        ]
+      ],
+      "guide": [
+        [
+          "Tiga tempat untuk satu file",
+          "Working tree adalah isi yang kamu edit. Index atau staging area berisi calon snapshot. HEAD menunjuk commit yang sedang dipakai. Saat git add membaca README, Git menyimpan isinya saat itu. Perubahan berikutnya tetap di working tree sampai kamu menambahkannya lagi. Satu file bisa punya perubahan staged dan unstaged sekaligus."
+        ],
+        [
+          "Baca dua perbandingan",
+          "git diff menunjukkan selisih working tree dengan index untuk file terlacak. git diff --staged membandingkan index dengan commit terakhir. Bayangkan kamu menambahkan satu baris, melakukan git add, lalu menambahkan baris kedua. Tebak baris mana yang ikut commit jika kamu berhenti sekarang."
+        ],
+        [
+          "Pilih yang tidak ikut",
+          "Pola *.log mencocokkan watch.log. Pola /build/ mengacu pada direktori build di root. git check-ignore -v menunjukkan berkas aturan, nomor baris dan pola yang menang. Ignore bekerja untuk berkas yang belum dilacak. Menambahkan aturan tidak menghilangkan rahasia yang sudah masuk commit."
+        ]
+      ],
+      "commands": [
+        [
+          "git check-ignore -v watch.log",
+          "Cari pola dan nomor baris yang menyaring log latihan."
+        ],
+        [
+          "git status --short",
+          "Lihat keadaan index dan area kerja."
+        ],
+        [
+          "git diff --staged",
+          "Tinjau isi calon commit."
+        ],
+        [
+          "git show --stat",
+          "Baca ringkasan commit terkini."
+        ]
+      ],
+      "goal": "Tentukan berkas yang masuk riwayat Git dan buktikan mengapa log latihan diabaikan.",
+      "topic": "Git dasar & .gitignore",
+      "practice": "Tentukan berkas yang masuk riwayat Git dan buktikan mengapa log latihan diabaikan.",
+      "verify": "git check-ignore menunjukkan *.log untuk watch.log. Baris judul README ada di diff --staged, baris cara uji ada di diff biasa. Pertahankan kondisi itu untuk quest berikutnya.",
+      "diagnose": "Jika log tetap tampil dalam git status, periksa git ls-files watch.log. Jika ada hasil, berkas sudah dilacak. Jika commit pertama ditolak karena identitas, periksa konfigurasi nama dan email Git lokal sebelum mencoba lagi."
+    },
+    {
+      "id": "M2.2",
+      "title": "Dua gulungan",
+      "requires": "M2.1",
+      "minutes": 55,
+      "lesson": "Peta baru punya petunjuk yang lebih jelas, tetapi penjaga juga ingin pesan kesalahan dari skrip. Jika pesan itu ternyata salah, bagaimana kamu mempertahankan petunjuk yang sudah benar?",
+      "example": "git add README.md\ngit diff --staged\ngit commit -m \"Jelaskan cara menguji suar\"\n\n# Setelah mengedit skrip\nbash scripts/check-file.sh public/health\necho $?\nbash scripts/check-file.sh notes/bad\necho $?\ngit diff -- scripts/check-file.sh\n\ngit add scripts/check-file.sh\ngit commit -m \"Tulis kegagalan ke stderr\"\ngit diff main...HEAD\ngit switch main\ngit merge perbaikan\ngit branch --show-current\ngit log -3 --oneline",
+      "lab": "Mulai di branch perbaikan. Stage kedua baris README, tinjau dan commit. Sebelum blok kedua, sisipkan echo \"health gagal\" >&2 tepat sebelum exit 1 di scripts/check-file.sh. Uji dua jalur lalu commit hanya skripnya. Gabungkan setelah diff sesuai.",
+      "questions": [
+        {
+          "prompt": "Kenapa memisahkan dua commit?",
+          "correct": "Pembalikan bisa selektif",
+          "wrong": "Push pasti lebih cepat",
+          "why": "Satu commit mewakili satu maksud."
+        },
+        {
+          "prompt": "Apa nama branch aktif setelah menjalankan contoh sampai selesai?",
+          "correct": "main",
+          "wrong": "perbaikan",
+          "why": "git switch main mengubah branch aktif sebelum merge.",
+          "input": true
+        }
+      ],
+      "alias": "M2.2",
+      "reading": [
+        [
+          "Pro Git • Recording Changes",
+          "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository"
+        ]
+      ],
+      "guide": [
+        [
+          "Batas satu perubahan",
+          "Gunakan satu commit untuk satu alasan perubahan. Dua baris README menjelaskan cara memakai lab. Satu perubahan terpisah menambah pesan kesalahan. Dengan begitu, git show bisa menjawab mengapa perilaku berubah tanpa mengajak pembaca menyisir seluruh dokumentasi."
+        ],
+        [
+          "Pesan dan status",
+          "Tambahkan pesan ke stderr, jalur untuk diagnostik, supaya stdout tetap bisa dipakai proses lain. Baris exit 1 tetap harus dijalankan. Bila pesan ditulis setelah exit, program tidak pernah mencapainya. Bila exit dihapus, echo yang sukses bisa menutupi kegagalan."
+        ],
+        [
+          "Gabungkan setelah meninjau",
+          "Branch adalah penunjuk commit. git diff main...HEAD memperlihatkan perubahan dari leluhur bersama menuju ujung branch aktif. Jika main belum bergerak, merge bisa cukup memajukan penunjuk main. Kamu tidak harus melihat commit merge baru."
+        ]
+      ],
+      "commands": [
+        [
+          "git branch --show-current",
+          "Tampilkan branch aktif setelah merge."
+        ]
+      ],
+      "goal": "Pisahkan perubahan dokumentasi dan perilaku agar salah satunya bisa dibalik sendiri.",
+      "verify": "Branch aktif menjadi main. Git log memperlihatkan dua maksud berbeda. Jalur valid masih menghasilkan 0, jalur rusak mengirim pesan dan status 1.",
+      "diagnose": "Jika git diff tampak kosong, periksa git diff --staged. Jika status file rusak berubah menjadi sukses, cari perintah terakhir yang dijalankan pada cabang itu."
+    },
+    {
+      "id": "D2",
+      "title": "Rak Terbalik",
+      "requires": "M2.2",
+      "minutes": 80,
+      "lesson": "Gunakan riwayat untuk mencari kandidat, lalu baca patch untuk memeriksa isi perubahan.",
+      "example": "git switch -c latihan\ngit log --oneline\ngit log -p -- public/health",
+      "lab": "Rak Terbalik. Pada branch latihan, buat satu commit yang merusak health dan satu lagi yang memperbaiki ejaan README. Cari perubahan penyebab lewat log dan diff. Sebutkan commit penyebab dan tunjukkan baris yang membuat uji gagal.",
+      "questions": [
+        {
+          "prompt": "File mana ditelusuri saat pemeriksa gagal?",
+          "correct": "public/health",
+          "wrong": "README saja",
+          "why": "Periksa masukan sebelum mengganti kode."
+        },
+        {
+          "prompt": "Bagaimana membaca patch commit?",
+          "correct": "git show dengan ID",
+          "wrong": "git branch",
+          "why": "show menampilkan isi perubahan."
+        },
+        {
+          "prompt": "README berubah terakhir. Apakah pasti penyebab?",
+          "correct": "Belum, periksa diff",
+          "wrong": "Pasti",
+          "why": "Urutan waktu saja tidak cukup."
+        },
+        {
+          "prompt": "Apakah commit yang hanya mengubah README muncul dalam log yang difilter ke public/health?",
+          "correct": "Tidak",
+          "wrong": "Ya",
+          "why": "Filter membatasi riwayat berdasarkan path.",
+          "input": false
+        }
+      ],
+      "alias": "D2",
+      "reading": [
+        [
+          "Pro Git • Recording Changes",
+          "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository"
+        ]
+      ],
+      "guide": [
+        [
+          "Melacak perubahan",
+          "Path setelah -- membatasi riwayat ke satu berkas. Baris dengan awalan minus berasal dari versi sebelumnya dan plus dari versi baru. Cocokkan waktu perubahan dengan gejala."
+        ]
+      ],
+      "commands": [
+        [
+          "git log -1 --format=%s -- public/health",
+          "Baca subjek commit terakhir yang menyentuh health."
+        ]
+      ],
+      "goal": "Baca subjek commit terakhir yang menyentuh health."
+    },
+    {
+      "id": "B2",
+      "title": "Pemakan Riwayat",
+      "requires": "D2",
+      "minutes": 60,
+      "lesson": "Perubahan terakhir memperbaiki ejaan. Kerusakan ada satu commit sebelumnya. Revert membuat commit kompensasi.",
+      "example": "git show HEAD^\ngit revert --no-edit HEAD^\nbash scripts/check-file.sh public/health",
+      "lab": "Pemakan Riwayat. Pakai git revert untuk membalik hanya commit penyebab. Skrip kembali 0, ejaan baru bertahan, dan log mencatat kerusakan serta pemulihan. Simpan ringkasan di notes/02.md.",
+      "questions": [
+        {
+          "prompt": "Commit mana yang perlu dibalik?",
+          "correct": "Commit yang merusak health",
+          "wrong": "Commit ejaan",
+          "why": "Pilih dari bukti patch."
+        },
+        {
+          "prompt": "Bagaimana mempertahankan riwayat?",
+          "correct": "git revert pada ID penyebab",
+          "wrong": "Hapus seluruh riwayat",
+          "why": "Revert menambah commit kebalikan."
+        },
+        {
+          "prompt": "Bukti pemulihan lengkap?",
+          "correct": "Uji lulus dan ejaan bertahan",
+          "wrong": "Branch sudah berganti",
+          "why": "Perubahan yang benar juga perlu diuji."
+        },
+        {
+          "prompt": "Berapa commit baru dari satu git revert yang sukses pada contoh linear?",
+          "correct": "1",
+          "wrong": "0",
+          "why": "Revert menyimpan perubahan kebalikan sebagai commit baru.",
+          "input": true
+        }
+      ],
+      "alias": "B2",
+      "reading": [
+        [
+          "Pro Git • Recording Changes",
+          "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository"
+        ]
+      ],
+      "guide": [
+        [
+          "Revert yang selektif",
+          "HEAD adalah commit aktif. HEAD^ menunjuk induk pertama. Periksa patch dan pastikan riwayat latihan tepat dua commit sebelum membalik perubahan. Gunakan ID eksplisit bila posisi berbeda."
+        ]
+      ],
+      "commands": [
+        [
+          "git log -3 --oneline",
+          "Bandingkan jumlah commit sebelum dan sesudah revert berhasil."
+        ]
+      ],
+      "goal": "Bandingkan jumlah commit sebelum dan sesudah revert berhasil."
+    },
+    {
+      "id": "S2",
+      "title": "Dua penulis",
+      "requires": "M2.2",
+      "minutes": 30,
+      "lesson": "Konflik terjadi bila dua branch mengubah baris yang sama. Baca kedua versi, gabungkan makna lalu hilangkan penanda konflik.",
+      "example": "git status\ngit diff",
+      "lab": "Coba konflik dua versi judul pada branch latihan. Hasil gabungan mempertahankan informasi dari kedua sisi.",
+      "questions": [
+        {
+          "prompt": "Sesudah menyelesaikan konflik?",
+          "correct": "Periksa hasil dan stage",
+          "wrong": "Simpan penanda konflik",
+          "why": "Hasil gabungan harus valid."
+        },
+        {
+          "prompt": "Setelah semua konflik diselesaikan dan di-stage, berapa file tersisa di filter U?",
+          "correct": "0",
+          "wrong": "1",
+          "why": "U mewakili unmerged.",
+          "input": true
+        }
+      ],
+      "alias": "S2",
+      "reading": [
+        [
+          "Pro Git • Recording Changes",
+          "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository"
+        ]
+      ],
+      "guide": [
+        [
+          "Konflik teks",
+          "Git menandai area konflik pada working tree. Pahami kedua maksud, edit menjadi satu versi, lalu stage hasilnya dan baca ulang sebelum commit."
+        ]
+      ],
+      "commands": [
+        [
+          "git diff --name-only --diff-filter=U",
+          "Daftar file yang belum terselesaikan."
+        ]
+      ],
+      "goal": "Daftar file yang belum terselesaikan."
+    },
+    {
+      "id": "S2.1",
+      "alias": "SQ-1",
+      "title": "Kunci SSH ke GitHub",
+      "requires": "M2.1",
+      "minutes": 30,
+      "lesson": "Nila membutuhkan tanda pengenal untuk mengirim peta. SSH membuktikan kepemilikan private key tanpa mengirimkannya ke GitHub. Public key boleh didaftarkan. Private key harus tetap di perangkatmu.",
+      "lab": "Bandingkan dua nama berkas di contoh. Periksa daftar kunci lokal tanpa menampilkan isinya. Bila sudah mempunyai key yang terdaftar di akun GitHub, uji koneksi setelah memeriksa fingerprint host. Kuis bisa dikerjakan dengan contoh offline.",
+      "example": "ls -la ~/.ssh\n# Jangan membagikan isi private key.\n# Contoh nama setelah membuat pasangan:\n# ~/.ssh/suar\n# ~/.ssh/suar.pub\n\n# Opsional jika sudah dikonfigurasi\nssh -T git@github.com",
+      "questions": [
+        {
+          "prompt": "Apakah isi private key perlu ditempel ke pengaturan GitHub?",
+          "correct": "Tidak",
+          "wrong": "Ya",
+          "why": "Daftarkan public key saja. Private key tetap di perangkat."
+        },
+        {
+          "prompt": "Dari dua nama di lab, ketik nama file yang boleh didaftarkan di GitHub tanpa path.",
+          "correct": "suar.pub",
+          "wrong": "suar",
+          "why": "Ekstensi .pub menunjukkan kunci publik pada pasangan contoh.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "GitHub Docs • Generating a new SSH key and adding it to the ssh-agent",
+          "https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent"
+        ],
+        [
+          "GitHub Docs • Adding a new SSH key to your GitHub account",
+          "https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account"
+        ]
+      ],
+      "guide": [
+        [
+          "Pasangan kunci",
+          "Agent menyimpan identitas yang dimuat selama sesi. Pesan autentikasi GitHub yang berhasil dapat diikuti keterangan bahwa akses shell tidak disediakan. Nilai keberhasilan dari pesan autentikasi, tanpa menyalin kredensial ke jurnal."
+        ],
+        [
+          "Identitas server dan pengguna",
+          "Fingerprint host membantu memastikan server tujuan benar. Public key pengguna membantu GitHub mengenali akunmu. Kedua pemeriksaan ini berbeda. Jika fingerprint host tidak sesuai dokumentasi, hentikan percobaan sampai penyebabnya diketahui."
+        ]
+      ],
+      "commands": [
+        [
+          "ssh-add -l",
+          "Periksa fingerprint identitas yang dimuat dalam agent aktif."
+        ]
+      ],
+      "goal": "Periksa fingerprint identitas yang dimuat dalam agent aktif.",
+      "topic": "Koneksi SSH ke GitHub",
+      "practice": "Bedakan identitas server dan akun. Latih cara memilih file yang aman untuk dibagikan."
+    }
+  ]
+}

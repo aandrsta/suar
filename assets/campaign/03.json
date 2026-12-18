@@ -1,0 +1,276 @@
+{
+  "version": 2,
+  "place": "Selat Kabut",
+  "topic": "HTTP, DNS & port",
+  "story": "Alamatnya ada, tetapi awak tidak bisa membuka peta. Cari di mana perjalanan terhenti.",
+  "ending": "Balasan pertama membawa kunci galangan peti.",
+  "source": "Python • python3 -m http.server --help",
+  "tools": "Python 3, curl, dua terminal",
+  "setup": "Hentikan server dengan Ctrl+C di terminal pertama.",
+  "quests": [
+    {
+      "id": "M3.1",
+      "title": "Buka jalur",
+      "requires": "B2",
+      "minutes": 45,
+      "lesson": "Nila bisa membaca peta dari disk. Awak kapal membukanya lewat alamat web. Apakah keberadaan berkas di laptop sudah cukup untuk membuktikan layanan bisa diakses?",
+      "example": "# Terminal A\npython3 -m http.server 8080 --bind 127.0.0.1 --directory public\n\n# Terminal B\ncurl -i http://127.0.0.1:8080/health\ncurl -i http://127.0.0.1:8080/hilang",
+      "lab": "Mulai dari direktori proyek. Jalankan blok pertama di terminal A. Gunakan terminal B untuk permintaan berikutnya. Setelah mencoba menghentikan server dengan Ctrl+C di A, nyalakan lagi untuk latihan selanjutnya.",
+      "questions": [
+        {
+          "prompt": "Port mana dituju klien?",
+          "correct": "8080",
+          "wrong": "80",
+          "why": "URL memakai port eksplisit."
+        },
+        {
+          "prompt": "Apa isi body health dari file valid tanpa tanda kutip?",
+          "correct": "ok",
+          "wrong": "200",
+          "why": "200 adalah kode respons, ok isi file.",
+          "input": true
+        }
+      ],
+      "alias": "M3.1",
+      "reading": [
+        [
+          "Linux Journey • Network Basics",
+          "https://labex.io/Linuxjourney"
+        ]
+      ],
+      "guide": [
+        [
+          "Ikuti perjalanan satu permintaan",
+          "Pada http://127.0.0.1:8080/health, http memilih cara komunikasi, 127.0.0.1 menunjuk mesin ini, 8080 memilih port, dan /health meminta satu sumber. Server yang kita jalankan memetakan path itu ke public/health. Nama folder public tidak ikut masuk URL."
+        ],
+        [
+          "Baca respons dari atas",
+          "curl -i menampilkan baris status, informasi tambahan yang disebut header, satu baris kosong, lalu isi atau body. Bandingkan 200 dengan isi ok. Keduanya menjawab pertanyaan berbeda. Yang pertama menjelaskan hasil permintaan HTTP, yang kedua menyampaikan data aplikasi."
+        ],
+        [
+          "Percobaan satu perubahan",
+          "Pertahankan alamat dan port. Ganti hanya path menjadi /hilang. Kalau kamu mendapat 404, klien sudah mencapai server. Sekarang hentikan server dan ulangi. Tidak ada status HTTP ketika koneksi belum terbentuk."
+        ]
+      ],
+      "commands": [
+        [
+          "curl -i http://127.0.0.1:8080/health",
+          "Periksa isi setelah baris kosong yang mengikuti header."
+        ]
+      ],
+      "goal": "Bedakan alamat tujuan, port, status HTTP dan isi respons dari satu permintaan.",
+      "verify": "Permintaan /health memberi 200 dan body ok. /hilang memberi 404 pada proyek latihan. Saat server mati, curl melaporkan kegagalan koneksi.",
+      "diagnose": "Jika keduanya memberi 404, periksa pwd dan ls public di terminal server. Jika alamat sudah terpakai, jangan hentikan layanan asing. Gunakan port kosong yang sama di kedua terminal."
+    },
+    {
+      "id": "M3.2",
+      "title": "Nama di peta",
+      "requires": "M3.1",
+      "minutes": 45,
+      "lesson": "Kapal pertama memakai alamat angka. Kapal kedua memakai nama localhost. Hanya satu yang berhasil. Kamu mendapat satu kesempatan menguji dugaan sebelum mengubah konfigurasi.",
+      "example": "getent hosts localhost\ncurl -4 -v http://localhost:8080/health\ncurl -i http://127.0.0.1:8080/health\n\nset -o pipefail\ncurl -fsS --max-time 3 \"$1/health\" | grep -qx ok\n\nbash scripts/smoke.sh http://127.0.0.1:8080\necho $?\nbash scripts/smoke.sh http://127.0.0.1:8080/hilang\necho $?",
+      "lab": "Jalankan blok pertama di terminal klien. Simpan blok kedua sebagai scripts/smoke.sh. Jalankan blok ketiga di Bash dengan server bab ini aktif. Uji URL dasar yang sengaja diberi awalan path salah.",
+      "questions": [
+        {
+          "prompt": "Apakah localhost wajib memakai DNS publik?",
+          "correct": "Tidak",
+          "wrong": "Ya",
+          "why": "Sistem bisa mengenali nama secara lokal."
+        },
+        {
+          "prompt": "Untuk server IPv4 di lab, ketik alamat loopback yang digunakan di URL contoh.",
+          "correct": "127.0.0.1",
+          "wrong": "0.0.0.0",
+          "why": "Loopback menuju perangkat yang sama.",
+          "input": true
+        }
+      ],
+      "alias": "M3.2",
+      "reading": [
+        [
+          "Linux Journey • Network Basics",
+          "https://labex.io/Linuxjourney"
+        ]
+      ],
+      "guide": [
+        [
+          "Dari nama ke alamat",
+          "Sistem dapat mencari nama melalui berkas lokal dan layanan DNS. localhost sering bisa ditemukan tanpa internet. getent hosts meminta jawaban melalui mekanisme sistem. Jika muncul ::1, itu alamat loopback IPv6. Server latihan terikat ke loopback IPv4, jadi uji jalur IPv4 secara terpisah."
+        ],
+        [
+          "Periksa tiga lapisan",
+          "Pertama, apakah nama bisa ditemukan? Kedua, adakah proses menerima koneksi pada alamat dan port itu? Ketiga, apakah server mengirim isi yang diharapkan? Mengganti nama dengan IP menghilangkan satu variabel. Jangan mengubah port dan path pada saat yang sama."
+        ],
+        [
+          "Ubah pengamatan menjadi tes",
+          "curl -f membuat respons HTTP bermasalah seperti 404 menghasilkan kegagalan. -sS meredam pengukur kemajuan sambil menyisakan pesan kesalahan. --max-time membatasi waktu. grep -qx ok memeriksa keberadaan satu baris persis ok. pipefail membuat kesalahan di sisi kiri pipa ikut memengaruhi status."
+        ]
+      ],
+      "commands": [
+        [
+          "getent hosts localhost",
+          "Periksa pemetaan nama oleh sistem lokal."
+        ]
+      ],
+      "goal": "Temukan lapisan yang gagal ketika nama dan alamat IP memberi hasil berbeda.",
+      "verify": "URL dasar yang benar menghasilkan status proses 0. URL dengan awalan /hilang menghasilkan nonnol. Gunakan keluaran curl -v untuk melihat alamat yang dicoba.",
+      "diagnose": "Jika localhost gagal tetapi IP berhasil, cocokkan keluarga alamat melalui curl -4 dan getent. Jika keduanya gagal, cek listener dan log terminal A dulu."
+    },
+    {
+      "id": "D3",
+      "title": "Tiga pintu",
+      "requires": "M3.2",
+      "minutes": 90,
+      "lesson": "Pisahkan resolusi nama, sambungan TCP dan respons HTTP. Bandingkan pesan kegagalan.",
+      "example": "curl -i http://127.0.0.1:8080/hilang\ncurl -i http://127.0.0.1:8099/health",
+      "lab": "Bandingkan nama yang tidak dikenali, port tanpa listener dan path yang tidak ada. Catat kapan respons HTTP benar-benar diterima.",
+      "questions": [
+        {
+          "prompt": "Nama tidak dikenal. Sudah ada respons HTTP?",
+          "correct": "Belum",
+          "wrong": "Sudah 404",
+          "why": "Alamat belum ditemukan."
+        },
+        {
+          "prompt": "Connection refused. Apa yang dicek?",
+          "correct": "Listener dan port",
+          "wrong": "Warna halaman",
+          "why": "Koneksi belum terbentuk."
+        },
+        {
+          "prompt": "Respons 404 berarti apa?",
+          "correct": "Server sudah menjawab",
+          "wrong": "DNS pasti gagal",
+          "why": "HTTP sudah tercapai."
+        },
+        {
+          "prompt": "Apa kode HTTP untuk path hilang di server Python contoh?",
+          "correct": "404",
+          "wrong": "500",
+          "why": "Server berhasil memproses permintaan tetapi tidak menemukan file.",
+          "input": true
+        }
+      ],
+      "alias": "D3",
+      "reading": [
+        [
+          "Linux Journey • Network Basics",
+          "https://labex.io/Linuxjourney"
+        ]
+      ],
+      "guide": [
+        [
+          "Urutan diagnosis",
+          "Kesalahan nama terjadi sebelum koneksi. Port kosong bisa menolak koneksi. Setelah koneksi berhasil, server masih dapat menolak path. Bandingkan keluaran berikut ketika server aktif."
+        ]
+      ],
+      "commands": [
+        [
+          "curl -i http://127.0.0.1:8080/hilang",
+          "Minta path yang memang tidak ada."
+        ]
+      ],
+      "goal": "Minta path yang memang tidak ada."
+    },
+    {
+      "id": "B3",
+      "title": "Sirene 404",
+      "requires": "D3",
+      "minutes": 60,
+      "lesson": "GET /heath menghasilkan 404. Catatan penjaga menyebut /health. Tes ulang dengan URL dasar tanpa garis miring akhir.",
+      "example": "bash scripts/smoke.sh http://127.0.0.1:8080",
+      "lab": "Penjaga ingin me-restart server. Buktikan server menjawab di port yang tepat, koreksi path pemeriksa yang salah dan tunjukkan uji gagal lalu lulus. Kunci galangan tiba bersama balasan pertama.",
+      "questions": [
+        {
+          "prompt": "GET /heath 404. Periksa dulu apa?",
+          "correct": "Ejaan path",
+          "wrong": "Instalasi ulang Python",
+          "why": "Bandingkan dengan nama file."
+        },
+        {
+          "prompt": "Tindakan paling kecil?",
+          "correct": "Perbaiki menjadi /health",
+          "wrong": "Ganti seluruh server",
+          "why": "Pilih perbaikan sesuai gejala."
+        },
+        {
+          "prompt": "Apa yang diperiksa sesudahnya?",
+          "correct": "Status dan isi ok",
+          "wrong": "Port saja",
+          "why": "Port aktif belum menjamin isi benar."
+        },
+        {
+          "prompt": "Ketik path yang mengembalikan ok, mulai dengan garis miring.",
+          "correct": "/health",
+          "wrong": "/heath",
+          "why": "Nama file adalah health.",
+          "input": true
+        }
+      ],
+      "alias": "B3",
+      "reading": [
+        [
+          "Linux Journey • Network Basics",
+          "https://labex.io/Linuxjourney"
+        ]
+      ],
+      "guide": [
+        [
+          "Kesalahan satu huruf",
+          "Bandingkan baris permintaan di terminal server dan nama berkas di public. Uji ulang dari klien yang sama sehingga hanya path yang berubah."
+        ]
+      ],
+      "commands": [
+        [
+          "ls public",
+          "Periksa ejaan nama berkas."
+        ]
+      ],
+      "goal": "Periksa ejaan nama berkas."
+    },
+    {
+      "id": "S3",
+      "title": "Peta paket",
+      "requires": "M3.2",
+      "minutes": 30,
+      "lesson": "Klien menerjemahkan nama, membuka koneksi lalu meminta path.",
+      "example": "curl -v http://localhost:8080/index.html",
+      "lab": "Gambar jalur dari klien ke berkas yang dilayani.",
+      "questions": [
+        {
+          "prompt": "Apa yang terjadi sebelum permintaan HTTP biasa?",
+          "correct": "Membuka koneksi",
+          "wrong": "Menerima respons 200",
+          "why": "Klien membutuhkan jalur komunikasi."
+        },
+        {
+          "prompt": "Metode HTTP default mana yang terlihat saat mengambil halaman ini?",
+          "correct": "GET",
+          "wrong": "POST",
+          "why": "curl meminta dokumen dengan GET.",
+          "input": true
+        }
+      ],
+      "alias": "S3",
+      "reading": [
+        [
+          "Linux Journey • Network Basics",
+          "https://labex.io/Linuxjourney"
+        ]
+      ],
+      "guide": [
+        [
+          "Membaca jejak curl",
+          "Pada mode verbose, tanda lebih besar menunjukkan data permintaan. Tanda lebih kecil mendahului data respons. Jangan membagikan header autentikasi."
+        ]
+      ],
+      "commands": [
+        [
+          "curl -v http://127.0.0.1:8080/index.html",
+          "Amati metode permintaan pada baris keluar."
+        ]
+      ],
+      "goal": "Amati metode permintaan pada baris keluar."
+    }
+  ]
+}

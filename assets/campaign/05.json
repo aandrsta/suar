@@ -1,0 +1,330 @@
+{
+  "version": 2,
+  "place": "Gerbang Besi",
+  "topic": "Continuous integration",
+  "story": "Setiap peti harus lolos tes, bahkan saat kita sedang tidur.",
+  "ending": "Dua menara menunggu kiriman pertama yang lolos pemeriksaan.",
+  "source": "Bash • help trap",
+  "tools": "Git, Bash, Docker",
+  "setup": "Gunakan port 8090 dan nama suar-ci hanya untuk job ini. Hentikan container latihan setelah tes.",
+  "quests": [
+    {
+      "id": "M5.1",
+      "title": "Satu perintah",
+      "requires": "B4",
+      "minutes": 45,
+      "lesson": "Tiga penjaga menjalankan tiga urutan uji berbeda. Satu melupakan health dan satu lagi meninggalkan container yang menghalangi giliran berikutnya. Buat satu prosedur untuk semua penjaga.",
+      "example": "set -eu\nbash scripts/check-file.sh public/health\ndocker build -t suar:ci .\ndocker run --rm -d --name suar-ci -p 127.0.0.1:8090:80 suar:ci\ntrap 'docker stop suar-ci' EXIT\ncurl -fsS --retry 4 --retry-connrefused --max-time 3 http://127.0.0.1:8090/health\nbash scripts/smoke.sh http://127.0.0.1:8090\n\nbash -n scripts/ci.sh\necho $?\nbash scripts/ci.sh\necho $?\ndocker ps --filter name=suar-ci",
+      "lab": "Simpan blok pertama sebagai scripts/ci.sh. Jalankan blok kedua dari direktori proyek. Bedakan pemeriksaan sintaks dan eksekusi sungguhan. Catat status setiap langkah sebelum menjalankan perintah lain.",
+      "questions": [
+        {
+          "prompt": "Apa fungsi trap EXIT?",
+          "correct": "Cleanup saat keluar",
+          "wrong": "Mengabaikan kegagalan",
+          "why": "Resource lab perlu dilepas."
+        },
+        {
+          "prompt": "Jika sintaks valid, angka berapa yang dicetak echo $? segera setelah bash -n?",
+          "correct": "0",
+          "wrong": "1",
+          "why": "Status nol hanya menyatakan sintaks diterima.",
+          "input": true
+        }
+      ],
+      "alias": "M5.1",
+      "reading": [
+        [
+          "GitHub Actions • Konsep dasar",
+          "https://docs.github.com/en/actions/get-started/understand-github-actions"
+        ]
+      ],
+      "guide": [
+        [
+          "Urutan yang menghemat waktu",
+          "Uji file dahulu karena murah. Jika input sudah salah, membangun image hanya memperlama penemuan masalah. Setelah build, jalankan container terpisah untuk CI agar pengujian tidak mengubah versi yang sedang dilihat orang lain."
+        ],
+        [
+          "Siap menerima permintaan",
+          "docker run -d dapat selesai sebelum proses web siap. curl dengan retry memberi waktu untuk beberapa percobaan jika koneksi ditolak. Batas jumlah percobaan dan waktu permintaan membuat layanan rusak tidak menahan antrean selamanya."
+        ],
+        [
+          "Siapa yang membersihkan?",
+          "set -u membantu mendeteksi variabel yang belum disiapkan. set -e menghentikan skrip pada kegagalan perintah sederhana di jalur ini. trap EXIT menjalankan pembersihan saat skrip keluar. Pasang trap hanya setelah pembuatan container berhasil agar kegagalan karena nama bentrok tidak menghentikan container lain."
+        ]
+      ],
+      "commands": [
+        [
+          "bash -n scripts/ci.sh",
+          "Periksa sintaks tanpa menjalankan pipeline."
+        ]
+      ],
+      "goal": "Gabungkan pemeriksaan file, build dan uji layanan menjadi satu skrip yang tetap melaporkan kegagalan.",
+      "verify": "bash -n menghasilkan 0 bila sintaks diterima. Eksekusi dengan data sehat juga menghasilkan 0 dan docker ps tidak menyisakan container suar-ci.",
+      "diagnose": "Jika sintaks lulus tetapi build gagal, cari perintah pertama yang gagal. Periksa apakah scripts/smoke.sh dan Dockerfile tersedia, lalu cek port 8090 sebelum mencoba ulang."
+    },
+    {
+      "id": "M5.2",
+      "title": "Penjaga otomatis",
+      "requires": "M5.1",
+      "minutes": 45,
+      "lesson": "Di laptopmu semua lulus. Penjaga di gerbang hanya menerima salinan commit terakhir. Ia tidak memiliki file yang masih tertinggal di working tree.",
+      "example": "name: Suar\non: [push]\njobs:\n  lab:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: bash scripts/ci.sh\n\ngit status --short\ngit ls-files public scripts Dockerfile .dockerignore .github/workflows/check.yml\n\n# Salinan dari commit lokal, tanpa push\ntemp=$(mktemp -d) && git clone --local . \"$temp/suar\" &&\n  (cd \"$temp/suar\" && bash scripts/ci.sh)\necho $?\nprintf 'Lokasi salinan: %s\\n' \"$temp\"",
+      "lab": "Simpan blok pertama sebagai .github/workflows/check.yml di repo latihan. Periksa daftar file pada blok kedua. Jika ada yang hilang, tinjau dan commit file proyek yang dibutuhkan saja. Jalankan blok terakhir untuk menguji salinan bersih. Publikasi tidak diperlukan.",
+      "questions": [
+        {
+          "prompt": "Apa bukti CI remote?",
+          "correct": "Hasil run pada runner",
+          "wrong": "Catatan lokal saja",
+          "why": "Simulasi lokal belum menguji runner."
+        },
+        {
+          "prompt": "Apa event dalam tanda kurung siku pada YAML quest ini?",
+          "correct": "push",
+          "wrong": "pull_request",
+          "why": "Contoh M5.2 berjalan saat push.",
+          "input": true
+        }
+      ],
+      "alias": "M5.2",
+      "reading": [
+        [
+          "GitHub Actions • Konsep dasar",
+          "https://docs.github.com/en/actions/get-started/understand-github-actions"
+        ]
+      ],
+      "guide": [
+        [
+          "Dari peristiwa ke langkah",
+          "Workflow adalah berkas YAML di .github/workflows. Bagian on memilih peristiwa. Job mengelompokkan langkah. runs-on memilih mesin pelaksana atau runner. Langkah uses memanggil action yang dapat dipakai ulang, sedangkan run menjalankan perintah shell."
+        ],
+        [
+          "Apa yang dilihat runner?",
+          "Checkout mengambil isi repo ke ruang kerja runner. Jika scripts/ci.sh hanya ada di laptop, langkah berikutnya tidak dapat membacanya. Uji dengan salinan bersih dari commit. File yang belum ditambahkan ke Git akan terlihat hilang di sana."
+        ],
+        [
+          "Baca hasil sesuai tempat uji",
+          "Skrip lokal yang berhasil menunjukkan bahwa perintah berjalan di mesinmu. Bukti remote memerlukan catatan run untuk commit yang sama, nama job dan statusnya. Kamu dapat menyelesaikan latihan ini tanpa mengirim repo ke luar."
+        ]
+      ],
+      "commands": [
+        [
+          "git ls-files scripts/ci.sh",
+          "Pastikan skrip masuk daftar file terlacak."
+        ]
+      ],
+      "goal": "Jelaskan kapan pipeline dimulai, di mesin mana ia berjalan dan bukti mana yang tersedia.",
+      "verify": "Salinan bersih menyertakan skrip, public, Dockerfile dan workflow. Tes lokal lulus dari direktori baru. Pada contoh YAML, push adalah pemicunya.",
+      "diagnose": "Jika salinan bersih gagal sementara direktori asli lulus, cari file belum terlacak dengan git status --short dan cocokkan dengan git ls-files. Jangan menambahkan data rahasia agar tes lulus."
+    },
+    {
+      "id": "D5",
+      "title": "Peti retak",
+      "requires": "M5.2",
+      "minutes": 90,
+      "lesson": "Baca kegagalan pertama sebelum menyelidiki efek susulan. Periksa sisa proses setelah tes.",
+      "example": "bash scripts/ci.sh\necho $?\ndocker ps --filter name=suar-ci",
+      "lab": "Ubah health pada branch percobaan. Cari tahapan pertama yang merah dan periksa bahwa container latihan berhenti setelah gagal.",
+      "questions": [
+        {
+          "prompt": "Health rusak. Tahap pertama yang gagal?",
+          "correct": "Pemeriksaan file",
+          "wrong": "Cleanup",
+          "why": "Masukan diverifikasi sebelum build."
+        },
+        {
+          "prompt": "Apa dicek setelah gagal?",
+          "correct": "Status keluar dan sisa container",
+          "wrong": "Warna tema",
+          "why": "Job harus gagal dengan bersih."
+        },
+        {
+          "prompt": "Kapan ulang job?",
+          "correct": "Sesudah mengisolasi penyebab",
+          "wrong": "Sampai kebetulan hijau",
+          "why": "Perubahan harus bisa dijelaskan."
+        },
+        {
+          "prompt": "Dengan skrip bab pertama, kode keluar berapa yang menandai isi rusak?",
+          "correct": "1",
+          "wrong": "0",
+          "why": "Pemeriksaan lokal gagal sebelum proses build.",
+          "input": true
+        }
+      ],
+      "alias": "D5",
+      "reading": [
+        [
+          "GitHub Actions • Konsep dasar",
+          "https://docs.github.com/en/actions/get-started/understand-github-actions"
+        ]
+      ],
+      "guide": [
+        [
+          "Membaca log build",
+          "Lakukan satu perubahan buruk pada branch terpisah. Catat baris pertama yang gagal. Perintah setelah kegagalan bisa dilewati oleh set -e, jadi jangan menganggap setiap langkah sudah berjalan."
+        ]
+      ],
+      "commands": [
+        [
+          "bash scripts/check-file.sh public/health",
+          "Coba saat health rusak."
+        ]
+      ],
+      "goal": "Coba saat health rusak."
+    },
+    {
+      "id": "B5",
+      "title": "Ksatria Lolos Palsu",
+      "requires": "D5",
+      "minutes": 60,
+      "lesson": "Uji mengeluh tetapi job hijau. Perintah di kanan || dijalankan jika kiri gagal. Periksa contoh yang salah ini.",
+      "example": "bash scripts/check-file.sh public/health || true",
+      "lab": "Temukan langkah yang menutupi kegagalan. Simpan dua hasil eksekusi beserta perubahan yang membuatnya lulus. Gerbang membuka jalur ke dua menara rilis.",
+      "questions": [
+        {
+          "prompt": "Mengapa job hijau?",
+          "correct": "true mengembalikan sukses",
+          "wrong": "Log terlalu panjang",
+          "why": "Operator "
+        },
+        {
+          "prompt": "Bagaimana memperbaiki?",
+          "correct": "Teruskan status gagal",
+          "wrong": "Sembunyikan stderr",
+          "why": "Runner membaca status proses."
+        },
+        {
+          "prompt": "Pasangan bukti yang kuat?",
+          "correct": "Run gagal dan run perbaikan",
+          "wrong": "Dua run sukses identik",
+          "why": "Kontrol negatif membuktikan tes peka."
+        },
+        {
+          "prompt": "Berapakah status akhir false diikuti operator OR lalu true?",
+          "correct": "0",
+          "wrong": "1",
+          "why": "Perintah terakhir yang dijalankan sukses.",
+          "input": true
+        }
+      ],
+      "alias": "B5",
+      "reading": [
+        [
+          "GitHub Actions • Konsep dasar",
+          "https://docs.github.com/en/actions/get-started/understand-github-actions"
+        ]
+      ],
+      "guide": [
+        [
+          "Status tersembunyi",
+          "Operator logika dapat mengubah status akhir. Uji potongan pendek dahulu. Jika penanganan kegagalan hanya mencetak log, kembalikan status gagal secara eksplisit setelahnya."
+        ]
+      ],
+      "commands": [
+        [
+          "false || true",
+          "Amati status gabungan dengan echo $?."
+        ]
+      ],
+      "goal": "Amati status gabungan dengan echo $?."
+    },
+    {
+      "id": "S5",
+      "title": "Lonceng kesiapan",
+      "requires": "M5.2",
+      "minutes": 30,
+      "lesson": "Batasi waktu tunggu dan hentikan job jika layanan tetap gagal.",
+      "example": "curl --retry 3 --retry-connrefused --max-time 2 -f http://127.0.0.1:8090/health",
+      "lab": "Uji kondisi layanan terlambat siap tanpa menambah jeda tetap yang panjang.",
+      "questions": [
+        {
+          "prompt": "Layanan tak pernah siap. Apa yang aman?",
+          "correct": "Gagal setelah batas waktu",
+          "wrong": "Tunggu selamanya",
+          "why": "Batas waktu menjaga job berakhir."
+        },
+        {
+          "prompt": "Berapa total maksimum percobaan termasuk yang pertama untuk tiga retry pada kegagalan yang bisa diulang?",
+          "correct": "4",
+          "wrong": "3",
+          "why": "Satu percobaan awal ditambah tiga pengulangan.",
+          "input": true
+        }
+      ],
+      "alias": "S5",
+      "reading": [
+        [
+          "GitHub Actions • Konsep dasar",
+          "https://docs.github.com/en/actions/get-started/understand-github-actions"
+        ]
+      ],
+      "guide": [
+        [
+          "Batas retry",
+          "Jumlah retry adalah tambahan sesudah percobaan pertama. Waktu total juga mencakup jeda. Uji dengan port loopback yang dipastikan kosong."
+        ]
+      ],
+      "commands": [
+        [
+          "curl --retry 3 --retry-connrefused -f http://127.0.0.1:8090/health",
+          "Amati peringatan retry bila koneksi terus ditolak."
+        ]
+      ],
+      "goal": "Amati peringatan retry bila koneksi terus ditolak."
+    },
+    {
+      "id": "T5.1",
+      "alias": "BOUNTY-1",
+      "title": "Bedah workflow Actions",
+      "requires": "M2.1",
+      "minutes": 30,
+      "lesson": "Sebelum menyalakan gerbang otomatis, telusuri pemicu, mesin pelaksana dan urutan perintah dalam sebuah workflow. Latihan baca YAML ini dapat dilakukan offline.",
+      "lab": "Baca contoh YAML tanpa menjalankannya. Cari event, job, jenis runner, action untuk checkout dan perintah uji. Bandingkan prediksi untuk push dan pull_request. Saat tiba di bab 5, bandingkan dengan M5.2.",
+      "example": "name: Pemeriksaan\non: [pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: bash scripts/ci.sh",
+      "questions": [
+        {
+          "prompt": "Event apa yang memicu workflow bounty?",
+          "correct": "pull_request",
+          "wrong": "push",
+          "why": "Periksa bagian on pada YAML bounty, berbeda dari contoh M5.2."
+        },
+        {
+          "prompt": "Ketik label runner dari YAML bounty.",
+          "correct": "ubuntu-latest",
+          "wrong": "test",
+          "why": "Nama job adalah test, label mesin berada pada runs-on.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "GitHub Docs • Quickstart for GitHub Actions",
+          "https://docs.github.com/en/actions/get-started/quickstart"
+        ],
+        [
+          "GitHub Docs • Understanding GitHub Actions",
+          "https://docs.github.com/en/actions/get-started/understand-github-actions"
+        ]
+      ],
+      "guide": [
+        [
+          "Membaca YAML",
+          "Indentasi menentukan langkah milik job tertentu. runs-on memilih lingkungan. Checkout menempatkan kode pada ruang kerja runner agar langkah shell dapat membaca skrip."
+        ],
+        [
+          "Hubungan job dan step",
+          "Step dalam satu job dijalankan berurutan di runner yang sama. Job lain dapat berjalan paralel dan mungkin memakai runner berbeda. Bila deploy membutuhkan hasil test, telusuri dependensi needs sebelum menyimpulkan urutan eksekusi."
+        ]
+      ],
+      "commands": [
+        [
+          "grep -n 'runs-on' contoh.yml",
+          "Jika disalin ke contoh.yml, temukan label lingkungan."
+        ]
+      ],
+      "goal": "Jika disalin ke contoh.yml, temukan label lingkungan.",
+      "topic": "Bedah workflow GitHub Actions",
+      "practice": "Telusuri alur dari pembukaan pull request sampai skrip diuji. Cari bagian yang berbeda bila pemicunya diganti menjadi push."
+    }
+  ]
+}

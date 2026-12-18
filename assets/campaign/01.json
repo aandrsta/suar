@@ -1,0 +1,499 @@
+{
+  "version": 2,
+  "place": "Pos Jaga",
+  "topic": "Linux, Bash & proses",
+  "story": "Kalau lampunya hijau, kenapa kapal terakhir berputar balik? Periksa buku piket, Penjaga.",
+  "ending": "Di bawah sakelar ada dua peta bertanggal sama. Bawa keduanya ke arsip.",
+  "source": "Bash • man bash",
+  "tools": "Bash, grep, awk, Python 3, ps, ss, curl",
+  "setup": "Gunakan ~/projects/devops-notes-api atau folder lab yang sudah kamu pakai. Untuk percobaan pertama gunakan folder kosong.",
+  "quests": [
+    {
+      "id": "M1.1",
+      "title": "Buku piket",
+      "requires": null,
+      "minutes": 25,
+      "lesson": "Nila menerima dua kabar. Penjaga melihat lampu hijau pukul 07.10. Satu menit kemudian nakhoda gagal membuka peta. Bagaimana keduanya bisa benar?",
+      "example": "mkdir -p ~/projects/devops-notes-api\ncd ~/projects/devops-notes-api\npwd\nls -la\n\n# Hanya di direktori latihan kosong\nmkdir -p public scripts notes\nprintf 'ok\\n' > public/health\nprintf '<h1>Rute Nara — v1</h1>\\n' > public/index.html\nprintf '07:10 GET /health 200\\n07:11 GET /index.html 404\\n' > watch.log\ngrep '404' watch.log\ngrep -c 404 watch.log",
+      "lab": "Buat ulang catatan giliran malam dalam folder kosong. Perintah printf dengan > menulis ulang file, jadi cek isi direktori sebelum menjalankan bagian kedua. Baca watch.log utuh, lalu bandingkan dua perintah grep.",
+      "questions": [
+        {
+          "prompt": "Rute mana yang hilang pada 07:11?",
+          "correct": "/index.html",
+          "wrong": "/health",
+          "why": "Baris 404 menunjuk halaman peta."
+        },
+        {
+          "prompt": "Berapa baris ditemukan grep -c '404' watch.log?",
+          "correct": "1",
+          "wrong": "2",
+          "why": "Hanya permintaan index.html yang menghasilkan 404.",
+          "input": true
+        }
+      ],
+      "alias": "MQ-1",
+      "reading": [
+        [
+          "Linux Journey • Grasshopper / Command Line",
+          "https://labex.io/linuxjourney/courses/command-line"
+        ],
+        [
+          "Linux Journey • Grasshopper / Text-Fu",
+          "https://labex.io/linuxjourney/courses/text-fu"
+        ]
+      ],
+      "guide": [
+        [
+          "Lokasi dulu, baru isi",
+          "Terminal membuka shell yang membaca perintahmu. Setiap shell punya direktori kerja. Coba tebak apakah public/health dan /public/health menunjuk file yang sama. Yang pertama dicari dari lokasi yang ditunjukkan pwd. Yang kedua selalu dimulai dari akar sistem. Jika kamu ada di folder proyek, gunakan bentuk pertama."
+        ],
+        [
+          "Baca satu baris sebagai kejadian",
+          "Catatan lama berbunyi “07:10 GET /health 200” dan “07:11 GET /index.html 404”. Baca dari kiri ke kanan. Ada waktu, aksi klien, path yang diminta dan jawaban server. GET meminta data. Status 200 menunjukkan permintaan itu berhasil. Status 404 berarti sumber yang diminta tidak ditemukan. Dua permintaan itu memakai path berbeda."
+        ],
+        [
+          "Memilah ratusan baris",
+          "cat mengirim isi file ke keluaran standar. grep memilih baris yang mengandung pola. Coba cat watch.log | grep 404. Tanda pipa menghubungkan keluaran cat ke masukan grep. Untuk satu berkas, grep 404 watch.log memberi hasil yang sama. Tambahkan -c ketika kamu hanya perlu jumlah baris yang cocok."
+        ]
+      ],
+      "commands": [
+        [
+          "pwd",
+          "Periksa posisi terminal."
+        ],
+        [
+          "ls -la public",
+          "Lihat berkas dan izin di direktori public."
+        ],
+        [
+          "cat watch.log",
+          "Tampilkan seluruh log latihan."
+        ],
+        [
+          "grep '404' watch.log",
+          "Tampilkan hanya baris yang cocok."
+        ],
+        [
+          "grep -c '404' watch.log",
+          "Hitung baris yang mengandung status 404 pada log contoh."
+        ]
+      ],
+      "goal": "Temukan permintaan yang gagal dan jelaskan apa yang belum bisa disimpulkan dari log.",
+      "topic": "Linux CLI & Text-Fu",
+      "practice": "Temukan permintaan yang gagal dan jelaskan apa yang belum bisa disimpulkan dari log.",
+      "verify": "Filter menampilkan satu permintaan /index.html. Angka 1 dari grep -c menghitung baris, bukan jumlah kapal. File yang kamu buat sekarang belum pernah diuji lewat HTTP.",
+      "diagnose": "Jika muncul No such file, jalankan pwd dan ls -la. Jika berkas ada tetapi tidak ada baris yang cocok, buka cat watch.log dan cocokkan pola. Mengulang instalasi server tidak akan mengubah catatan lama."
+    },
+    {
+      "id": "M1.2",
+      "title": "Suara shell",
+      "requires": "M1.1",
+      "minutes": 55,
+      "lesson": "Setiap pergantian jaga, Nila membaca file yang sama. Ia ingin satu perintah yang dapat dipakai manusia dan program lain. Apa yang harus dilaporkan saat file kosong?",
+      "example": "#!/usr/bin/env bash\nfile=\"$1\"\nif [ -r \"$file\" ] && awk 'NR==1 && $0==\"ok\" {hit=1} END {exit !(hit && NR==1)}' \"$file\"; then\n  exit 0\nfi\nexit 1\n\n# Terminal, setelah file skrip tersimpan\nls -l scripts/check-file.sh\nchmod u+x scripts/check-file.sh\nls -l scripts/check-file.sh\n./scripts/check-file.sh public/health\necho $?\nprintf 'rusak\\n' > notes/bad\n./scripts/check-file.sh notes/bad\necho $?",
+      "lab": "Simpan blok pertama lewat editor sebagai scripts/check-file.sh. Jalankan blok berikutnya di terminal dari root proyek. Catat izin pemilik dan angka dari echo $? sebelum mencoba data rusak.",
+      "questions": [
+        {
+          "prompt": "Status yang cocok untuk file rusak?",
+          "correct": "1",
+          "wrong": "0",
+          "why": "Nol menandakan sukses bagi pemanggil."
+        },
+        {
+          "prompt": "Setelah chmod u+x, huruf apa yang muncul di posisi eksekusi pemilik?",
+          "correct": "x",
+          "wrong": "w",
+          "why": "u memilih pemilik, +x menambahkan izin eksekusi.",
+          "input": true
+        }
+      ],
+      "alias": "MQ-2",
+      "reading": [
+        [
+          "Linux Journey • Grasshopper / Permissions",
+          "https://labex.io/linuxjourney/courses/permissions"
+        ]
+      ],
+      "guide": [
+        [
+          "Siapa boleh melakukan apa?",
+          "Pada keluaran ls -l, contoh -rw-r----- berarti file biasa, pemilik boleh membaca dan menulis, grup hanya membaca, pengguna lain tak mendapat izin. Tiga posisi di setiap kelompok berarti baca (r), tulis (w), dan eksekusi (x). Untuk direktori, x berarti boleh melintasinya. chmod u+x hanya menambah izin eksekusi pemilik."
+        ],
+        [
+          "Dua cara menjalankan skrip",
+          "bash scripts/check-file.sh meminta Bash membaca file. Saat kamu memakai ./scripts/check-file.sh, Linux memeriksa izin eksekusi dan baris pertama yang diawali #! untuk memilih interpreter. Isi skrip sama. Cara memulainya yang berbeda. Coba kedua cara sebelum dan sesudah menambahkan x."
+        ],
+        [
+          "Argumen dan status di Bash",
+          "Jalankan bash scripts/check-file.sh public/health. Nama berkas public/health diterima skrip sebagai $1. Kutip \"$1\" agar path berspasi tetap satu argumen. Dalam kondisi if, perintah yang keluar dengan status 0 dianggap berhasil. Angka selain nol mengarahkan alur ke cabang gagal."
+        ],
+        [
+          "Telusuri pemeriksa",
+          "Kondisi -r mengecek keterbacaan. Operator && meneruskan ke awk hanya jika pemeriksaan pertama sukses. awk melihat satu baris setiap kali. NR adalah nomor baris dan $0 adalah baris utuh. Pada akhir input, hit harus bernilai benar dan jumlah baris tepat satu. Coba ramalkan hasilnya untuk dua baris ok."
+        ]
+      ],
+      "commands": [
+        [
+          "chmod u+x scripts/check-file.sh",
+          "Tambahkan izin eksekusi hanya untuk pemilik. Periksa lagi dengan ls -l."
+        ],
+        [
+          "ls -l scripts/check-file.sh",
+          "Periksa kelompok izin sebelum dan sesudah chmod."
+        ],
+        [
+          "bash scripts/check-file.sh public/health",
+          "Jalankan pemeriksa memakai Bash."
+        ],
+        [
+          "echo $?",
+          "Baca status tepat setelah pemeriksa selesai."
+        ]
+      ],
+      "goal": "Tulis pemeriksa Bash yang mengembalikan status berbeda untuk berkas sehat dan rusak.",
+      "topic": "Permissions & Bash",
+      "practice": "Tulis pemeriksa Bash yang mengembalikan status berbeda untuk berkas sehat dan rusak.",
+      "verify": "Setelah chmod, ada x di kelompok pemilik. File valid menghasilkan 0 dan file rusak menghasilkan 1. Skrip boleh diam selama status keluar benar.",
+      "diagnose": "Jika muncul Permission denied, bedakan izin menjalankan skrip dan izin membaca data. Periksa ls -l untuk keduanya. Bila status selalu 0, pastikan echo $? langsung mengikuti pemeriksa."
+    },
+    {
+      "id": "M1.3",
+      "alias": "MQ-3",
+      "title": "Environment, proses & port lokal",
+      "requires": "M1.2",
+      "minutes": 60,
+      "lesson": "Nila menjalankan dua salinan suar. Yang pertama melayani dermaga. Yang kedua hanya boleh dipakai untuk latihan. Kamu perlu tahu nilai apa yang diterima salinan kedua dan cara menghentikannya tanpa memadamkan yang pertama.",
+      "lab": "Gunakan satu terminal Bash di folder proyek. Prediksi keluaran kedua child sebelum mengeksekusi blok pertama. Periksa port 8000. Jika terpakai, pilih port kosong dan ganti angkanya di setiap blok. Tunggu server siap, lalu bandingkan PID pada jobs, ps dan ss. Jalankan bagian terakhir hanya bila identitasnya cocok.",
+      "example": "# 1. Bandingkan parent dan child\n(\n  unset APP_ENV\n  APP_ENV=staging\n  bash -c 'echo \"${APP_ENV:-kosong}\"'\n  export APP_ENV\n  echo \"$APP_ENV\"\n  bash -c 'echo \"$APP_ENV\"'\n  env | grep '^APP_ENV='\n  unset APP_ENV\n)\n\n# 2. Telusuri PATH tanpa mengubah shell utama\n(\n  echo \"$PATH\"\n  export PATH=\"$PATH:$HOME/.local/bin\"\n  command -v python || command -v python3\n)\n\n# 3. Cek port sebelum menyalakan server\nss -tulpn 'sport = :8000'\n\n# Lanjut hanya jika port kosong dan public tersedia\npython3 -m http.server 8000 --bind 127.0.0.1 --directory public &\nlab_pid=$!\njobs -l\n\n# Tunggu server siap, lalu periksa\nps -p \"$lab_pid\" -o user,pid,%cpu,%mem,stat,comm\nss -tulpn 'sport = :8000'\ncurl -i http://127.0.0.1:8000/health\n\n# 4. Pastikan PID server sama dengan $lab_pid\n# Hentikan hanya job Python milik lab ini\nkill -TERM \"$lab_pid\"\nwait \"$lab_pid\"\nss -tulpn 'sport = :8000'",
+      "guide": [
+        [
+          "Konfigurasi sampai ke siapa?",
+          "Environment variable adalah pasangan nama dan nilai. Pada APP_ENV=staging, nama variabelnya APP_ENV dan nilainya staging. Development dipakai untuk mengubah kode, staging untuk menguji calon rilis, production untuk melayani pengguna. Program yang sama dapat membaca konfigurasi berbeda. Aplikasi bisa memakai nilai APP_ENV saat memilih berkas konfigurasi, jika pengembangnya memang menyediakan mekanisme itu."
+        ],
+        [
+          "Kapan nilai disalin?",
+          "Tulis APP_ENV=staging di Bash setelah unset APP_ENV. Shell itu mengenal namanya. Bash baru yang kamu jalankan hanya menerima variabel yang diekspor. export APP_ENV membuat nilai tersedia bagi proses anak berikutnya. Anak yang sudah berjalan tetap memakai salinan lama. Tanda kurung di lab membuat subshell agar percobaan tidak mengubah sesi utama."
+        ],
+        [
+          "Mengapa memisahkan konfigurasi?",
+          "Port yang ditanam di kode memaksa perubahan program saat pindah lingkungan. Kredensial yang ditulis di sana juga bisa tertinggal di riwayat Git. Ekspor hanya data dummy untuk latihan. Nilai environment tidak otomatis terenkripsi. Lebih aman meninjau satu nama daripada membagikan seluruh isi env."
+        ],
+        [
+          "PATH dan perintah yang hilang",
+          "Bash dapat menemukan alias, fungsi dan perintah bawaan. Untuk executable tanpa garis miring, ia mencari di direktori PATH secara berurutan. Titik dua memisahkan tiap direktori. Tambahkan folder tepercaya dengan mempertahankan $PATH lama. Jika direktori aktif tidak terdaftar, ./cek.sh menunjukkan lokasi secara langsung. Periksa hasil command -v sebelum menebak bahwa program belum terpasang."
+        ],
+        [
+          "Proses dan identitasnya",
+          "Program Python tersimpan di disk. Setiap kali dijalankan, ada proses dengan PID sendiri. Tanpa &, proses foreground biasanya menahan prompt. Dengan &, kamu bisa mengetik lagi. Simpan $! segera setelah memulai server. jobs -l melihat job pada shell yang sama. ps menunjukkan pemilik, PID, persentase CPU dan memori serta status. S berarti sedang menunggu, R siap berjalan atau sedang berjalan."
+        ],
+        [
+          "Alamat, protokol dan port",
+          "Bayangkan dua layanan di alamat sama. Nomor port membedakan tujuan untuk suatu protokol. TCP menyediakan aliran berurutan dan pengiriman ulang. UDP mengirim datagram yang dapat hilang atau tiba terbalik. SSH biasanya memakai TCP 22, HTTP TCP 80, HTTPS TCP 443 dan DNS bisa memakai TCP atau UDP 53. Karena protokol berbeda, TCP dan UDP bisa memakai angka port sama."
+        ],
+        [
+          "Siapa yang dapat menghubungi server?",
+          "127.0.0.1 membatasi server ke loopback IPv4 perangkat ini. Binding 0.0.0.0 mencakup semua antarmuka IPv4 lokal, termasuk jaringan lain bila firewall mengizinkan. Di lab gunakan loopback. Pada keluaran ss, cari alamat lokal, nomor port, lalu PID proses. Detail PID milik pengguna lain mungkin tersembunyi."
+        ],
+        [
+          "Hentikan proses yang tepat",
+          "kill mengirim sinyal. SIGTERM memberi program kesempatan menutup file dan koneksi. SIGKILL memaksa berhenti tanpa kesempatan itu. Untuk lab ini cukup SIGTERM. PID dapat digunakan ulang. Pastikan job masih aktif dan PID listener cocok dengan proses latihan sebelum mengirim sinyal."
+        ]
+      ],
+      "commands": [
+        [
+          "export APP_ENV=\"staging\"",
+          "Tandai nilai agar diwariskan ke proses anak berikutnya."
+        ],
+        [
+          "echo \"$APP_ENV\"",
+          "Baca satu nilai di shell aktif."
+        ],
+        [
+          "env",
+          "Tampilkan lingkungan proses. Jangan bagikan keluarannya."
+        ],
+        [
+          "unset APP_ENV",
+          "Hapus variabel di shell aktif."
+        ],
+        [
+          "echo \"$PATH\"",
+          "Tampilkan urutan direktori pencarian."
+        ],
+        [
+          "command -v python",
+          "Periksa bagaimana shell menemukan Python. Coba python3 bila kosong."
+        ],
+        [
+          "ps aux",
+          "Lihat pemilik, PID, CPU, RAM, status dan argumen."
+        ],
+        [
+          "ps -p PID",
+          "Ganti PID dengan nomor proses yang diperiksa."
+        ],
+        [
+          "pgrep -a python",
+          "Cari proses bernama python beserta argumen."
+        ],
+        [
+          "jobs",
+          "Lihat job shell ini."
+        ],
+        [
+          "kill PID",
+          "Kirim SIGTERM secara default."
+        ],
+        [
+          "kill -9 PID",
+          "SIGKILL paksa, hanya sebagai pilihan terakhir. Tidak diperlukan di lab ini."
+        ],
+        [
+          "ss -tulpn",
+          "Lihat socket TCP/UDP lokal, port numerik dan proses bila diizinkan."
+        ],
+        [
+          "ss -tulpn 'sport = :8000'",
+          "Batasi ke port lokal 8000."
+        ]
+      ],
+      "goal": "Lacak satu layanan dari konfigurasi shell sampai port yang dipakainya.",
+      "questions": [
+        {
+          "prompt": "Setelah unset dan penetapan lokal, kata apa yang dicetak child pertama sebelum export?",
+          "correct": "kosong",
+          "wrong": "staging",
+          "why": "Shell anak pertama memakai nilai cadangan karena APP_ENV belum diekspor.",
+          "input": true
+        },
+        {
+          "prompt": "Setelah export, ketik nilai APP_ENV yang dicetak child kedua.",
+          "correct": "staging",
+          "wrong": "development",
+          "why": "Proses anak yang baru dibuat mewarisi nilai staging.",
+          "input": true
+        },
+        {
+          "prompt": "Karakter apa yang memisahkan direktori dalam PATH di Linux?",
+          "correct": ":",
+          "wrong": ";",
+          "why": "Titik dua memisahkan entri PATH.",
+          "input": true
+        },
+        {
+          "prompt": "Proses mana yang harus cocok dengan PID listener lab?",
+          "correct": "PID dari $! setelah server dijalankan",
+          "wrong": "PID shell dari $$",
+          "why": "Cocokkan PID, nama dan command line sebelum mengirim sinyal.",
+          "input": false
+        },
+        {
+          "prompt": "Apa sinyal default kill PID?",
+          "correct": "SIGTERM",
+          "wrong": "SIGKILL",
+          "why": "SIGTERM memberi kesempatan cleanup.",
+          "input": false
+        },
+        {
+          "prompt": "Kalau port 8000 sudah dipakai proses asing, apa langkah aman?",
+          "correct": "Pilih port kosong lain dan sesuaikan URL",
+          "wrong": "Hentikan semua proses Python",
+          "why": "Jangan hentikan proses yang belum dikenali.",
+          "input": false
+        },
+        {
+          "prompt": "Ketik alamat IPv4 pada listener lab yang hanya menerima koneksi loopback.",
+          "correct": "127.0.0.1",
+          "wrong": "0.0.0.0",
+          "why": "Server dibatasi ke komputer ini.",
+          "input": true
+        },
+        {
+          "prompt": "Setelah server lab berhenti dan tidak ada layanan lain di port itu, berapa listener tersisa? Abaikan header ss.",
+          "correct": "0",
+          "wrong": "1",
+          "why": "Tidak ada lagi baris listener untuk port lab.",
+          "input": true
+        }
+      ],
+      "reading": [
+        [
+          "Linux Journey • Grasshopper / Processes",
+          "https://labex.io/linuxjourney/courses/processes"
+        ],
+        [
+          "Linux Journey • Networking Nomad / Network Basics",
+          "https://labex.io/linuxjourney/courses/network-basics"
+        ],
+        [
+          "ArchWiki • Network configuration",
+          "https://wiki.archlinux.org/title/Network_configuration"
+        ]
+      ],
+      "topic": "Proses, port & jaringan lokal",
+      "practice": "Lacak satu layanan dari konfigurasi shell sampai port yang dipakainya.",
+      "verify": "Child pertama mencetak kosong, child kedua staging. Saat server hidup, curl memperoleh ok dan ss menampilkan listener dengan PID yang sesuai. Setelah dihentikan, tidak ada lagi baris listener tersebut.",
+      "diagnose": "Address already in use berarti alamat dan port yang diminta tidak bisa diikat. Periksa ss dan pindahkan lab ke port lain. Jika curl gagal segera setelah start, cek jobs -l lalu ulangi setelah proses siap. Jangan menghentikan proses asing."
+    },
+    {
+      "id": "D1",
+      "title": "Lorong Sunyi",
+      "requires": "M1.3",
+      "minutes": 50,
+      "lesson": "Status proses terakhir tersimpan di $?. Perintah baru akan menggantinya. Tulis prediksi sebelum mencoba.",
+      "example": "bash scripts/check-file.sh \"public/health\"\necho $?\nbash scripts/check-file.sh \"tak ada\"\necho $?",
+      "lab": "Lorong Sunyi. Siapkan salinan data valid, rusak dan hilang. Coba juga path berspasi. Catat prediksi, jalankan skrip, baca echo $? langsung sesudahnya. Tabel prediksi dibanding hasil. Jelaskan kenapa keluaran teks dan status proses bisa berbeda.",
+      "questions": [
+        {
+          "prompt": "Path berspasi tanpa kutip berisiko apa?",
+          "correct": "Terpecah jadi beberapa argumen",
+          "wrong": "Otomatis jadi path absolut",
+          "why": "Shell memisahkan kata saat ekspansi tanpa kutip."
+        },
+        {
+          "prompt": "Kapan membaca $?",
+          "correct": "Langsung sesudah skrip",
+          "wrong": "Sesudah perintah echo lain",
+          "why": "Setiap perintah memperbarui status."
+        },
+        {
+          "prompt": "File berisi dua baris ok. Hasilnya?",
+          "correct": "Gagal",
+          "wrong": "Lulus",
+          "why": "Kontrak meminta tepat satu baris."
+        },
+        {
+          "prompt": "Berapa status contoh skrip untuk notes/double berisi dua baris ok?",
+          "correct": "1",
+          "wrong": "0",
+          "why": "NR harus tepat satu saat pemeriksaan berakhir.",
+          "input": true
+        }
+      ],
+      "alias": "D1",
+      "reading": [
+        [
+          "Linux Journey • Grasshopper",
+          "https://labex.io/Linuxjourney"
+        ]
+      ],
+      "guide": [
+        [
+          "Kontrol negatif",
+          "Satu percobaan sukses belum membuktikan skrip dapat mengenali kesalahan. Pertahankan satu file valid sebagai pembanding. Ubah hanya satu kondisi pada salinannya lalu baca status sebelum perintah lain."
+        ]
+      ],
+      "commands": [
+        [
+          "printf 'ok\\nok\\n' > notes/double",
+          "Buat data uji dua baris lalu periksa dengan scripts/check-file.sh."
+        ]
+      ],
+      "goal": "Buat data uji dua baris lalu periksa dengan scripts/check-file.sh."
+    },
+    {
+      "id": "B1",
+      "title": "Golem Hijau",
+      "requires": "D1",
+      "minutes": 50,
+      "lesson": "Golem mengangkat lampu. Di layar tertulis gagal, tetapi alarm tidak berbunyi. Bedakan pesan manusia dari status proses.",
+      "example": "bash -c 'echo gagal; exit 0'\necho $?",
+      "lab": "Golem Hijau. Skrip penjaga lama mencetak “gagal”, lalu selalu keluar 0. Temukan penyebab, perbaiki dan demonstrasikan dua jalur. Simpan skrip dan transkrip uji valid vs rusak di notes/01.md. Jelaskan mengapa pemanggil melihat sukses walau skrip mencetak gagal.",
+      "questions": [
+        {
+          "prompt": "Mengapa pemanggil menganggap sukses?",
+          "correct": "Skrip mengirim status 0",
+          "wrong": "Pesan gagal terlalu singkat",
+          "why": "Lampu membaca status keluar proses."
+        },
+        {
+          "prompt": "Apa perbaikan di cabang gagal?",
+          "correct": "Gunakan exit 1",
+          "wrong": "Cetak gagal dua kali",
+          "why": "Mengubah pesan saja tidak mengubah sinyal."
+        },
+        {
+          "prompt": "Bagaimana memastikan kedua jalur benar?",
+          "correct": "Valid 0, rusak nonnol",
+          "wrong": "Hanya uji file valid",
+          "why": "Uji negatif menangkap sukses palsu."
+        },
+        {
+          "prompt": "Berapa angka yang dicetak echo $? setelah contoh lama?",
+          "correct": "0",
+          "wrong": "1",
+          "why": "Status eksplisit mengalahkan arti pesan.",
+          "input": true
+        }
+      ],
+      "alias": "B1",
+      "reading": [
+        [
+          "Linux Journey • Grasshopper",
+          "https://labex.io/Linuxjourney"
+        ]
+      ],
+      "guide": [
+        [
+          "Kontrak antarproses",
+          "Pipeline memutuskan langkah lanjutan berdasarkan status proses. Pesan stdout berguna untuk manusia. Shell tidak menyimpulkan kegagalan dari kata gagal. Bandingkan versi bermasalah dengan exit 1."
+        ]
+      ],
+      "commands": [
+        [
+          "bash -c 'echo gagal; exit 0'",
+          "Jalankan contoh kemudian baca status proses."
+        ]
+      ],
+      "goal": "Jalankan contoh kemudian baca status proses."
+    },
+    {
+      "id": "S1",
+      "title": "Dua jalur pesan",
+      "requires": "M1.2",
+      "minutes": 30,
+      "lesson": "Penjaga ingin menyimpan daftar kapal yang tiba. Pesan tentang kapal terlambat ikut masuk ke daftar, sehingga jumlahnya keliru.",
+      "example": "mkdir -p notes\n{\n  echo Nara\n  echo \"Terlambat: Aru\" >&2\n  echo Sela\n} > notes/tiba.txt 2> notes/peringatan.txt\ncat notes/tiba.txt\ncat notes/peringatan.txt\nwc -l < notes/tiba.txt",
+      "lab": "Jalankan blok di direktori latihan. Prediksi isi kedua file sebelum membacanya. Hitung hanya baris kapal yang tiba.",
+      "questions": [
+        {
+          "prompt": "Aliran mana yang membawa peringatan Aru?",
+          "correct": "stderr",
+          "wrong": "stdout",
+          "why": "Operator >&2 memilih keluaran nomor 2."
+        },
+        {
+          "prompt": "Berapa baris di notes/tiba.txt?",
+          "correct": "2",
+          "wrong": "3",
+          "input": true,
+          "why": "Hanya Nara dan Sela yang dikirim ke stdout."
+        }
+      ],
+      "alias": "S1",
+      "reading": [
+        [
+          "Linux Journey • Grasshopper",
+          "https://labex.io/Linuxjourney"
+        ]
+      ],
+      "guide": [
+        [
+          "Dua keluaran Bash",
+          "stdout memakai nomor 1 dan stderr nomor 2. Operator > mengarahkan stdout ke berkas. Gunakan 2> untuk mengalihkan stderr secara terpisah. echo terlambat >&2 mengirim pesan ke stderr. Keduanya tetap terlihat di terminal jika tidak dialihkan."
+        ]
+      ],
+      "commands": [
+        [
+          "2> notes/peringatan.txt",
+          "Simpan pesan kesalahan terpisah dari hasil biasa."
+        ],
+        [
+          "wc -l < notes/tiba.txt",
+          "Hitung baris daftar kapal."
+        ]
+      ],
+      "goal": "Pisahkan data hasil pemeriksaan dari pesan diagnostik."
+    }
+  ]
+}
