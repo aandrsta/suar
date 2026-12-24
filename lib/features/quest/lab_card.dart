@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/models/quest.dart';
+import '../../core/router.dart';
+import '../terminal/presentation/terminal_screen.dart';
+import '../terminal/quest/labs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/quest_button.dart';
 
@@ -21,6 +24,19 @@ class LabCard extends StatelessWidget {
         Text(q.goal, style: heading),
         tiny,
         Text(q.lesson),
+        if (!web && compatible.contains(q.id)) ...[
+          gap,
+          QuestButton(
+            'Buka di Suar To Go',
+            () => visit(context, TerminalScreen(quest: q)),
+            icon: Icons.terminal,
+          ),
+          tiny,
+          const Text(
+            'Lab offline • File kampanye tersimpan. Kuis tetap menentukan XP.',
+            style: small,
+          ),
+        ],
       ]),
       gap,
       Panel([

@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "esbuild": "0.27.4",
+    "just-bash": "3.6.5",
+    "v86": "0.5.494"
+  }
+}

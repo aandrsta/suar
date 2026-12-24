@@ -69,7 +69,7 @@ try {
             }
             '2' {
                 Invoke-PreflightCheck
-                flutter build apk --release
+                flutter build apk --release --target-platform android-arm64
                 if ($LASTEXITCODE -ne 0) { throw 'Build APK release gagal.' }
                 Write-Host 'APK lokal (debug key): build/app/outputs/flutter-apk/app-release.apk'
                 return
@@ -124,12 +124,14 @@ try {
     Invoke-SuarGit tag -a $tag -m "Suar $tag"
     try {
         Invoke-SuarGit push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
-    } catch {
+    }
+    catch {
         Write-Warning "Commit dan tag lokal tetap ada. Setelah mengatasi penyebabnya, ulangi git push --atomic origin HEAD:refs/heads/main refs/tags/$tag"
         throw
     }
     Write-Host "Tag $tag terkirim. Pantau pengujian dan build APK di GitHub Actions."
     Write-Host 'https://github.com/aandrsta/suar/actions/workflows/release.yml'
-} finally {
+}
+finally {
     Pop-Location
 }

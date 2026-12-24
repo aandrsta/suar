@@ -9,6 +9,7 @@ import '../../core/widgets/logo.dart';
 import '../campaign/campaign_controller.dart';
 import '../journal/journal_screen.dart';
 import '../journal/portfolio_screen.dart';
+import '../terminal/presentation/terminal_screen.dart';
 import 'path_picker.dart';
 import 'profile.dart';
 import 'study_map.dart';
@@ -42,6 +43,11 @@ class _MapState extends State<MapScreen> {
       appBar: AppBar(
         title: const GameLogo(),
         actions: [
+          IconButton(
+            tooltip: 'Suar To Go',
+            onPressed: () => visit(context, const TerminalScreen()),
+            icon: const Icon(Icons.terminal, color: mint),
+          ),
           IconButton(
             tooltip: 'Peta belajar',
             onPressed: () => visit(context, StudyMap(g)),

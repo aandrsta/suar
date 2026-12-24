@@ -54,15 +54,59 @@ you'll spend the whole campaign looking after **Suar**, a tiny harbor website wi
 | 07 · Balai Gema | turn access logs into an error rate and explain what the number leaves out |
 | 08 · Suar Utama | investigate a map that returns `200 OK` but sends ships to the wrong island |
 
+## Suar To Go · 2.0
+
+Tap the mint terminal icon on the map to open **Playground**. Type `help`, then try the following in an empty workspace.
+
+```bash
+mkdir -p notes
+printf 'Nara 200\nAru 404\n' > "notes/watch log"
+grep 404 "notes/watch log" | wc -l
+edit "notes/watch log"
+```
+
+Use Tab to complete a name, the arrows to move or recall history, Ctrl+C to cancel, and Ctrl+L to clear the display. Select output to copy. Review pasted blocks before confirming. Use the menu to adjust text size, start a file, or reset this workspace. In the editor, change the path and save to rename. The delete icon asks for confirmation. File contents and history are local and unencrypted. Keep secrets out of the terminal.
+
+In **Pos Jaga**, choose **Buka di Suar To Go** for MQ-1, MQ-2, D1, B1 or S1. Tap **Objektif** to read the lesson and insert a block without running it. Start with MQ-1, then use the editor for the first block of MQ-2. These labs share the same project. **Cek hasil** inspects the files and, for script labs, runs isolated test cases. Correct answers in the quiz still award XP. Lab checks never award XP. Other quests retain their external labs.
+
+**Latihan mandiri** offers three independent exercises. Repair a broken health check, extract 404 responses without matching the URL, and sort a crew list without duplicates. Reset an exercise to restore its starting data.
+
+**Linux VM • Git & Python** starts an experimental, disposable Alpine Linux x86 guest on the first command. Try `uname -r`, `git init -b main`, `python3 -c "print(6*7)"` and `git status`. Use noninteractive commands. The guest has no connection to the campaign files, Android storage or a network relay. Cancel, reset, timeout or leaving the VM discards guest files. It needs substantially more memory and startup time than the virtual shell.
+
+### shell reference
+
+| Group | Supported commands |
+| --- | --- |
+| Files | `pwd ls cd mkdir touch cp mv rm rmdir find chmod` |
+| Text | `cat echo printf grep head tail wc sort uniq cut awk sed tr tee` |
+| Scripts | `bash sh test [ export unset env true false sleep seq` |
+| Terminal | `help history edit clear exit` |
+
+The virtual interpreter supports quotes, variables, exit status, globs, pipes, redirects, logical operators, conditions and loops. It implements a subset of Bash. GNU flags, permissions, job control and shell options are not fully emulated. Store functions and arrays in a script if you need them across submissions. Use the VM for local Git and Python. Docker, SSH and hosted CI require a separate lab.
+
+### building and testing
+
+Flutter builds include prebuilt offline assets from `android/app/src/main/assets/terminal/`. Use `flutter pub get`, `flutter test`, `flutter test integration_test/terminal_test.dart -d <id>` and `flutter build apk --debug`. To regenerate assets from `scripts/terminal/` use Node 26, npm and Python 3.13.
+
+```sh
+npm ci --ignore-scripts
+node build.mjs
+node test.mjs
+python guest.py
+node boot-test.mjs
+```
+
+Only the development rebuild downloads packages. The [just-bash](https://github.com/vercel-labs/just-bash) browser distribution is Apache-2.0. The build omits unsupported zlib operations and fixes the long listing to show actual virtual modes. [v86](https://github.com/copy/v86) uses BSD-2-Clause. See `just-bash.txt`, `notices.txt`, `v86.txt` and `guest.txt` in the asset directory for licenses, package versions, hashes and source references. Guest components include Linux, BusyBox and Git (GPL-2.0-only), Bash (GPL-3.0-or-later) and CPython (PSF-2.0). Before distributing a public build, prepare corresponding source and license materials for the exact guest and firmware binaries. The debug APK is for local testing.
+
 ## how to play DevOps
 
-keep your phone next to your Linux terminal. open **Pos Jaga → Buku piket** and give yourself about 25 minutes. use an empty practice folder such as `~/projects/devops-notes-api`, separate from this Flutter repo.
+open **Pos Jaga → Buku piket** and give yourself about 25 minutes. use an empty practice folder such as `~/projects/devops-notes-api`, separate from this Flutter repo.
 
 1. **read the case.** make a prediction before you run the command.
-2. **try it on your laptop.** compare your output with *Cek hasil*. if something looks off, open *Hasilmu berbeda?* for a clue.
+2. **try the lab.** use Suar To Go where available or work on your laptop. compare your output with *Cek hasil*. if something looks off, open *Hasilmu berbeda?* for a clue.
 3. **answer the quiz on your phone.** choose an answer or type a short result. the last correct answer saves your XP and marks the quest complete.
 
-the app checks your answers. it can't see your terminal, so keep your commits, runbook, and incident notes in your own lab repo.
+the app can't see your laptop terminal. keep your commits, runbook, and incident notes in your own lab repo.
 
 ## how progress works
 

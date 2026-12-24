@@ -64,6 +64,5 @@ Thumbs.db
 
 # Agent
 skills/
-AGENT.md
-roadmap.md
-implementation-plan.md
+**.md
+!README.md
